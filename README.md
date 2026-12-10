@@ -8,7 +8,7 @@ A practical, plain-language guide to Generative AI and Agentic AI for working pr
 
 ## What is in this edition
 
-This guide is being released in four phases. Each phase adds chapters to the same PDF and new notebooks to this repository.
+This guide is being released in four phases. Each phase adds chapters to the same PDF and new notebooks to this repository. Every part ends with a **review section**: real industry case studies, scenario exercises, interview questions with model answers, and a multiple-choice quiz with an answer key.
 
 | Phase | Parts | Status |
 |---|---|---|
