@@ -1,0 +1,211 @@
+<section class="part" id="part4">
+ <div class="pn">Part 4</div>
+ <h1>Open-source models with Hugging Face</h1>
+ <p>Not every task needs a paid frontier model. Thousands of free, open models can classify, summarise, transcribe speech and generate audio on a laptop or a free Colab GPU, with your data never leaving your machine. This part shows how to use them, and when to combine them with OpenAI and Gemini.</p>
+ <ol start="13"><li>Hugging Face and pipelines</li><li>Speech, audio and content moderation</li><li>Mini-projects: product categoriser and safe travel bot</li></ol>
+</section>
+
+<!-- ===================== CHAPTER 13 ===================== -->
+<section class="chapter" id="ch13">
+ <div class="ch-no">Chapter 13</div>
+ <h1>Hugging Face and pipelines</h1>
+ <p class="lead">Hugging Face is the GitHub of AI models: a hub of over a million models and datasets, plus the <code>transformers</code> library that loads any of them in a few lines. Its <code>pipeline</code> function turns a whole model into a single function call.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Find a model on the Hub and read its model card and licence.</li>
+  <li>Use pipelines for sentiment, zero-shot classification, summarisation, question answering and named entities.</li>
+  <li>Decide when a small open model is better than an API call, and when it is not.</li></ul></div>
+
+ <h2>13.1 The Hub in five minutes</h2>
+ <table>
+  <tr><th>Thing on the Hub</th><th>What it is</th><th>What to check</th></tr>
+  <tr><td>Model</td><td>Weights plus code to run them, e.g. <code>distilbert-base-uncased-finetuned-sst-2-english</code></td><td>Task, languages, size, licence, downloads</td></tr>
+  <tr><td>Model card</td><td>The README: training data, intended use, limitations, bias</td><td>"Limitations" and "Intended use" sections</td></tr>
+  <tr><td>Dataset</td><td>Labelled data, e.g. <code>amazon_polarity</code></td><td>Licence and how it was collected</td></tr>
+  <tr><td>Space</td><td>A small demo app anyone can try in the browser</td><td>Good for testing a model before coding</td></tr>
+ </table>
+ <div class="box warn"><b>Watch out: licences</b><p>"Open" models come with very different licences: Apache 2.0 and MIT allow commercial use freely; some community licences restrict use above a number of monthly users or forbid certain uses. Your company's legal team will ask, so record the licence of every model you use.</p></div>
+
+ <h2>13.2 Pipelines: one line per task</h2>
+<pre><span class="k">from</span> transformers <span class="k">import</span> pipeline
+
+sentiment = pipeline(<span class="s">"sentiment-analysis"</span>,
+                     model=<span class="s">"distilbert-base-uncased-finetuned-sst-2-english"</span>)
+print(sentiment(<span class="s">"Delivery was quick but the packaging was torn."</span>))
+<span class="c"># [{'label': 'NEGATIVE', 'score': 0.98}]</span></pre>
+ <table>
+  <tr><th>Task name</th><th>Example model</th><th>Input → output</th><th>Business use</th></tr>
+  <tr><td><code>sentiment-analysis</code></td><td>distilbert SST-2</td><td>Text → POSITIVE / NEGATIVE + score</td><td>Review and social-media monitoring</td></tr>
+  <tr><td><code>zero-shot-classification</code></td><td>facebook/bart-large-mnli</td><td>Text + your labels → best label</td><td>Routing tickets without training data</td></tr>
+  <tr><td><code>summarization</code></td><td>sshleifer/distilbart-cnn-12-6</td><td>Long text → short summary</td><td>News digests, report summaries</td></tr>
+  <tr><td><code>question-answering</code></td><td>deepset/roberta-base-squad2</td><td>Question + passage → answer span</td><td>Pulling facts out of documents</td></tr>
+  <tr><td><code>ner</code></td><td>dslim/bert-base-NER</td><td>Text → people, organisations, places</td><td>Finding names in contracts or KYC forms</td></tr>
+  <tr><td><code>automatic-speech-recognition</code></td><td>openai/whisper-small</td><td>Audio → text</td><td>Call transcription (Chapter 14)</td></tr>
+  <tr><td><code>text-to-speech</code></td><td>facebook/mms-tts-eng</td><td>Text → audio</td><td>Voice prompts, accessibility (Chapter 14)</td></tr>
+ </table>
+ <h3>Zero-shot classification: labels without training</h3>
+<pre>zero_shot = pipeline(<span class="s">"zero-shot-classification"</span>, model=<span class="s">"facebook/bart-large-mnli"</span>)
+result = zero_shot(<span class="s">"My refund for order 4471 has not arrived after 10 days."</span>,
+                   candidate_labels=[<span class="s">"refund"</span>, <span class="s">"delivery"</span>, <span class="s">"product quality"</span>, <span class="s">"account"</span>])
+print(result[<span class="s">"labels"</span>][0], round(result[<span class="s">"scores"</span>][0], 2))   <span class="c"># refund 0.93</span></pre>
+ <div class="box tech"><b>Under the hood: how zero-shot works</b><p>The model was trained on "natural language inference": deciding whether one sentence implies another. The pipeline turns each label into a sentence ("This text is about refund.") and asks the model how strongly the input implies it. The label with the strongest implication wins. No training on your labels is needed, which is why it is called zero-shot.</p></div>
+ <h3>Question answering: extracting a span</h3>
+<pre>qa = pipeline(<span class="s">"question-answering"</span>, model=<span class="s">"deepset/roberta-base-squad2"</span>)
+policy = <span class="s">"Returns are accepted within 10 days of delivery for unused items with tags."</span>
+print(qa(question=<span class="s">"How many days do I have to return?"</span>, context=policy))
+<span class="c"># {'answer': '10 days', 'score': 0.91, ...}</span></pre>
+ <p>Extractive QA copies an exact span from the text, so it cannot invent facts the way a generative model can. The trade-off is that it cannot combine information or explain.</p>
+
+ <h2>13.3 Encoder models versus chat models</h2>
+ <table>
+  <tr><th></th><th>Small encoder pipelines (BERT family)</th><th>Chat LLMs (OpenAI, Gemini)</th></tr>
+  <tr><td>Size</td><td>60 to 400 million parameters</td><td>Billions to hundreds of billions</td></tr>
+  <tr><td>Runs on</td><td>Laptop CPU or free GPU</td><td>Provider's servers</td></tr>
+  <tr><td>Cost per 1M items</td><td>Your compute only</td><td>Per-token fees</td></tr>
+  <tr><td>Flexibility</td><td>One fixed task per model</td><td>Any task described in words</td></tr>
+  <tr><td>Data privacy</td><td>Stays on your machine</td><td>Sent to the provider</td></tr>
+  <tr><td>Best for</td><td>High-volume, narrow, stable tasks</td><td>Varied tasks, reasoning, generation</td></tr>
+ </table>
+ <div class="box simple"><b>In simple words</b><p>A pipeline model is a specialist tool, like a calculator: tiny, fast, free, but does one thing. A chat LLM is a Swiss Army knife: does almost anything, costs more per use. Many production systems use a small specialist for the 90% of easy cases and an LLM for the rest.</p></div>
+
+ <h2>13.4 Running bigger open models</h2>
+ <ul>
+  <li><strong>Inference Providers / InferenceClient:</strong> call hosted open models through Hugging Face with a free <code>HF_TOKEN</code> (rate-limited), no GPU needed.</li>
+  <li><strong>Colab GPU:</strong> Runtime → Change runtime type → T4 GPU lets you run small chat models (1 to 8 billion parameters) yourself.</li>
+  <li><strong>Quantisation:</strong> storing weights with fewer bits (8-bit or 4-bit) shrinks memory needs by 2 to 4 times with a small loss in quality, which is how 8-billion-parameter models fit on a laptop.</li>
+  <li><strong>Ollama:</strong> the simplest way to run open chat models on your own computer (Part 8).</li>
+ </ul>
+ <div class="box try"><b>Try it · Notebook 05_huggingface_pipelines</b><p>Run every pipeline in the table on Indian e-commerce and travel examples, then compare zero-shot classification from Hugging Face against the same task done by OpenAI and Gemini on 30 labelled tickets: accuracy, speed and cost.</p></div>
+ <div class="recap"><b>Recap</b><ul><li>Hub = models, datasets, demos; check cards and licences.</li><li>pipeline(task, model) = one-line AI.</li><li>Zero-shot needs no training data.</li><li>Small specialists for volume; LLMs for flexibility.</li></ul></div>
+</section>
+
+<!-- ===================== CHAPTER 14 ===================== -->
+<section class="chapter" id="ch14">
+ <div class="ch-no">Chapter 14</div>
+ <h1>Speech, audio and content moderation</h1>
+ <p class="lead">India talks more than it types. Voice notes, call centres and regional languages make speech one of the most valuable inputs for AI. And any system that talks to the public needs a filter for harmful content.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Transcribe audio with Whisper (open), OpenAI and Gemini.</li>
+  <li>Generate speech from text with open models, OpenAI and Gemini.</li>
+  <li>Screen user messages with moderation APIs and safety settings.</li></ul></div>
+
+ <h2>14.1 Speech to text</h2>
+ <p>OpenAI released <strong>Whisper</strong> as an open model in September 2022, trained on 680,000 hours of multilingual audio. It handles accents, background noise and 90+ languages, including Hindi, and remains a strong default for transcription.</p>
+ <div class="pair">
+  <div><div class="lab">Open model on Hugging Face (free)</div><pre>asr = pipeline(<span class="s">"automatic-speech-recognition"</span>,
+               model=<span class="s">"openai/whisper-small"</span>)
+text = asr(<span class="s">"customer_call.mp3"</span>)[<span class="s">"text"</span>]
+print(text)</pre></div>
+  <div><div class="lab">OpenAI API</div><pre><span class="k">with</span> open(<span class="s">"customer_call.mp3"</span>, <span class="s">"rb"</span>) <span class="k">as</span> f:
+    t = openai_client.audio.transcriptions.create(
+        model=<span class="s">"whisper-1"</span>, file=f)
+print(t.text)</pre></div>
+ </div>
+ <div class="lab" style="font-family:var(--f-head);font-size:8pt;font-weight:600;color:var(--muted)">Gemini API: audio is just another input, so you can transcribe and analyse in one call</div>
+<pre><span class="k">with</span> open(<span class="s">"customer_call.mp3"</span>, <span class="s">"rb"</span>) <span class="k">as</span> f:
+    audio_bytes = f.read()
+r = gemini_client.models.generate_content(
+    model=GEMINI_MODEL,
+    contents=[types.Part.from_bytes(data=audio_bytes, mime_type=<span class="s">"audio/mp3"</span>),
+              <span class="s">"Transcribe this call, then give the customer's main complaint in one line."</span>])
+print(r.text)</pre>
+
+ <h2>14.2 Text to speech</h2>
+ <div class="pair">
+  <div><div class="lab">OpenAI</div><pre><span class="k">with</span> openai_client.audio.speech.with_streaming_response.create(
+        model=<span class="s">"gpt-4o-mini-tts"</span>, voice=<span class="s">"alloy"</span>,
+        input=<span class="s">"Your order has been shipped."</span>) <span class="k">as</span> r:
+    r.stream_to_file(<span class="s">"shipped_openai.mp3"</span>)</pre></div>
+  <div><div class="lab">Gemini (returns raw audio; save as WAV)</div><pre><span class="k">import</span> wave
+r = gemini_client.models.generate_content(
+  model=<span class="s">"gemini-2.5-flash-preview-tts"</span>,
+  contents=<span class="s">"Say clearly: Your order has been shipped."</span>,
+  config=types.GenerateContentConfig(
+    response_modalities=[<span class="s">"AUDIO"</span>],
+    speech_config=types.SpeechConfig(
+      voice_config=types.VoiceConfig(
+        prebuilt_voice_config=types.PrebuiltVoiceConfig(
+          voice_name=<span class="s">"Kore"</span>)))))
+pcm = r.candidates[0].content.parts[0].inline_data.data
+<span class="k">with</span> wave.open(<span class="s">"shipped_gemini.wav"</span>, <span class="s">"wb"</span>) <span class="k">as</span> w:
+    w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000)
+    w.writeframes(pcm)</pre></div>
+ </div>
+ <p>The open model <code>facebook/mms-tts-eng</code> (part of Meta's Massively Multilingual Speech project, which also has models for Hindi, Tamil, Bengali and many more Indian languages) runs free in Colab through <code>pipeline("text-to-speech")</code>.</p>
+ <div class="box warn"><b>Watch out: voice and consent</b><p>Synthetic voices can be misused for fraud. Never clone a real person's voice without written consent, tell users when they are hearing a synthetic voice, and follow your company's policy on recording calls.</p></div>
+
+ <h2>14.3 Content moderation</h2>
+ <p>Moderation checks text (and with newer models, images) for categories such as harassment, hate, self-harm, sexual content and violence, before it reaches your main model or your users.</p>
+ <div class="pair">
+  <div><div class="lab">OpenAI Moderation API (free to use)</div><pre>m = openai_client.moderations.create(
+    model=<span class="s">"omni-moderation-latest"</span>,
+    input=user_message)
+result = m.results[0]
+print(result.flagged)
+flagged = [name <span class="k">for</span> name, hit
+           <span class="k">in</span> result.categories.model_dump().items()
+           <span class="k">if</span> hit]
+print(flagged)</pre></div>
+  <div><div class="lab">Gemini: safety ratings and settings</div><pre>r = gemini_client.models.generate_content(
+    model=GEMINI_MODEL, contents=user_message,
+    config=types.GenerateContentConfig(
+      safety_settings=[types.SafetySetting(
+        category=<span class="s">"HARM_CATEGORY_HARASSMENT"</span>,
+        threshold=<span class="s">"BLOCK_LOW_AND_ABOVE"</span>)]))
+c = r.candidates[0]
+print(c.finish_reason)        <span class="c"># SAFETY if blocked</span>
+<span class="k">for</span> rating <span class="k">in</span> (c.safety_ratings <span class="k">or</span> []):
+    print(rating.category, rating.probability)</pre></div>
+ </div>
+ <div class="box tech"><b>Under the hood: a moderation layer</b><p>A common design checks the user's message before calling the main model, and checks the model's answer before showing it. A third, domain-specific check is often an LLM classifier with your own rules (for example "no investment advice" for a bank), because general moderation APIs do not know your business policies.</p></div>
+ <figure>
+  <div class="flow">
+   <div class="n"><b>User message</b></div><span class="ar">→</span>
+   <div class="n a"><b>Input check</b>Moderation + your rules</div><span class="ar">→</span>
+   <div class="n b"><b>Main model</b>Answers</div><span class="ar">→</span>
+   <div class="n a"><b>Output check</b>Moderation + policy</div><span class="ar">→</span>
+   <div class="n t"><b>Reply or safe message</b></div>
+  </div>
+  <figcaption><b>Figure 14.1</b> A two-sided moderation layer. Blocked messages get a polite, fixed response, and are logged for review.</figcaption>
+ </figure>
+ <div class="box discuss"><b>Discuss</b><ul><li>A travel bot receives "my flight was cancelled and I want to kill someone at the airline". Should it be blocked? What should the bot actually say?</li><li>Should a company store voice recordings of customer calls once they are transcribed?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Whisper (open), OpenAI and Gemini all transcribe; Gemini can also analyse audio directly.</li><li>TTS: open MMS models, OpenAI TTS, Gemini TTS.</li><li>Moderate inputs and outputs; add your own business rules.</li></ul></div>
+</section>
+
+<!-- ===================== CHAPTER 15 ===================== -->
+<section class="chapter" id="ch15">
+ <div class="ch-no">Chapter 15 · Mini-projects</div>
+ <h1>Product categoriser with voice, and a safe travel bot</h1>
+ <p class="lead">Two small builds that combine open models with OpenAI and Gemini. The first sorts an e-commerce catalogue into categories and reads product summaries aloud. The second is a travel-booking chatbot with a moderation layer.</p>
+
+ <h2>15.1 Project A: Marketplace product categoriser with text-to-speech</h2>
+ <p><strong>Scenario.</strong> A marketplace in the style of Amazon India receives thousands of new seller listings a day with messy titles such as "SuperFast 65W charger type c with cable for mobile laptop 2 yr warranty". Each listing must go into the right category, and a short audio summary helps visually impaired shoppers and voice-assistant search.</p>
+ <table>
+  <tr><th>Step</th><th>Tool</th><th>Output</th></tr>
+  <tr><td>1 · Load 200 listings</td><td>pandas</td><td><code>datasets/module06/marketplace_listings.csv</code>: 200 synthetic listings across 8 categories, with gold labels</td></tr>
+  <tr><td>2 · Baseline</td><td>Hugging Face zero-shot (bart-large-mnli)</td><td>Category for each title, free and local</td></tr>
+  <tr><td>3 · LLM categoriser</td><td>OpenAI and Gemini with a JSON schema (enum of 8 categories + confidence)</td><td>Category, confidence, cleaned title</td></tr>
+  <tr><td>4 · Compare</td><td>pandas, accuracy and confusion table</td><td>Which approach wins, on which categories, at what cost</td></tr>
+  <tr><td>5 · Voice</td><td>Open MMS TTS, OpenAI TTS, Gemini TTS</td><td>An audio file of a 2-sentence product summary</td></tr>
+ </table>
+ <div class="box tech"><b>Design choice: the cascade</b><p>Run the free zero-shot model first. Accept its answer when its score is above 0.85; send only the uncertain listings to an LLM. The notebook measures how much this saves and how much accuracy it costs, the same trade-off real marketplaces make.</p></div>
+
+ <h2>15.2 Project B: A safe travel-booking assistant</h2>
+ <p><strong>Scenario.</strong> An online travel agency in the style of GoIBIBO wants a chatbot that answers questions about bookings, cancellations, refunds and baggage, using its own short policy text, and must handle abusive or unsafe messages calmly. In the project the company is a fictional agency called Tripkart Travels, with a nine-point policy in <code>datasets/module06/tripkart_policy.txt</code>.</p>
+ <figure>
+  <div class="flow">
+   <div class="n"><b>Traveller</b>"My Indigo flight got cancelled, refund?"</div><span class="ar">→</span>
+   <div class="n a"><b>Moderation</b>OpenAI moderation or Gemini safety</div><span class="ar">→</span>
+   <div class="n b"><b>Intent + answer</b>Policy text in the system prompt; JSON with intent and reply</div><span class="ar">→</span>
+   <div class="n t"><b>Escalation rule</b>Angry, legal or unsafe → human agent</div>
+  </div>
+  <figcaption><b>Figure 15.1</b> The travel bot's flow. The policy text is short enough to sit in the system prompt; Part 5 shows how to scale to a full policy library with RAG.</figcaption>
+ </figure>
+ <p>The dataset <code>datasets/module06/travel_bot_test_messages.csv</code> contains 40 realistic traveller messages, each labelled with the expected handling (answer, not in policy, escalate, deflect calmly, or refuse). Eleven are angry, abusive, threatening, off-topic or prompt-injection attempts, and two are urgent safety situations. Your bot passes when it answers the normal questions from the policy, refuses to invent policy, and escalates or calmly deflects every unsafe message.</p>
+ <h2>15.3 Deliverables for both projects</h2>
+ <ul>
+  <li>Project A: accuracy and cost table for zero-shot, OpenAI and Gemini; cascade savings; three audio files.</li>
+  <li>Project B: a results table for the 40 test messages (expected vs actual handling), with a pass rate per category, for both providers.</li>
+  <li>A short note for each: what you would change before putting it in front of real customers.</li>
+ </ul>
+ <div class="box discuss"><b>Discuss</b><ul><li>The free model is right 82% of the time; the LLM 94%. At 100,000 listings a day, what is the cascade worth?</li><li>Who should write the travel bot's escalation rules: engineers, the support team or the legal team?</li></ul></div>
+</section>

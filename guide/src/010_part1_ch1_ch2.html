@@ -1,0 +1,262 @@
+<section class="part" id="part1">
+ <div class="pn">Part 1</div>
+ <h1>Foundations of Generative AI</h1>
+ <p>Before writing a single line of code, you need a clear picture of what these systems are, how they produce text, what they are good and bad at, and how the industry around them is organised. This part gives you that picture.</p>
+ <ol><li>From AI to Agentic AI: the family tree</li><li>How a large language model works</li><li>The model landscape and the GenAI stack</li><li>Your workbench: Colab, Python and API keys</li></ol>
+</section>
+
+<!-- ===================== CHAPTER 1 ===================== -->
+<section class="chapter" id="ch1">
+ <div class="ch-no">Chapter 1</div>
+ <h1>From AI to Agentic AI: the family tree</h1>
+ <p class="lead">"AI", "machine learning", "GenAI" and "agents" are used as if they mean the same thing. They don't. This chapter places each one on a family tree, so you can explain the difference in one sentence and choose the right tool for a problem.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Explain how AI, machine learning, deep learning, generative AI and agentic AI relate to each other.</li>
+  <li>Tell a discriminative model from a generative one, with business examples.</li>
+  <li>Place the key events from 1950 to today on a timeline, with dates and companies.</li></ul></div>
+
+ <h2>1.1 The nesting dolls</h2>
+ <figure>
+  <svg viewBox="0 0 640 330" role="img" aria-label="Nested ovals: AI contains machine learning, which contains deep learning, which contains generative AI; agentic AI built on top">
+   <g font-family="Inter Tight, Arial">
+   <ellipse cx="330" cy="175" rx="300" ry="150" fill="#e6eef8" stroke="#1d4e89" stroke-width="1.5"/>
+   <ellipse cx="385" cy="175" rx="240" ry="120" fill="#ffffff" stroke="#1d4e89" stroke-width="1.5"/>
+   <ellipse cx="430" cy="175" rx="170" ry="90" fill="#e3f3f1" stroke="#0f766e" stroke-width="1.5"/>
+   <ellipse cx="470" cy="175" rx="100" ry="58" fill="#fcf1df" stroke="#a15c07" stroke-width="2"/>
+   <text x="48" y="160" font-size="14" font-weight="800" fill="#1d4e89">Artificial</text>
+   <text x="48" y="177" font-size="14" font-weight="800" fill="#1d4e89">Intelligence</text>
+   <text x="48" y="194" font-size="11" fill="#5b6474">since 1956</text>
+   <text x="160" y="160" font-size="13.5" font-weight="700" fill="#1d4e89">Machine</text>
+   <text x="160" y="176" font-size="13.5" font-weight="700" fill="#1d4e89">Learning</text>
+   <text x="160" y="192" font-size="10.5" fill="#5b6474">learns from data</text>
+   <text x="275" y="160" font-size="13.5" font-weight="700" fill="#0f766e">Deep</text>
+   <text x="275" y="176" font-size="13.5" font-weight="700" fill="#0f766e">Learning</text>
+   <text x="275" y="192" font-size="10.5" fill="#5b6474">neural nets</text>
+   <text x="400" y="165" font-size="14" font-weight="800" fill="#a15c07">Generative AI</text>
+   <text x="400" y="182" font-size="10.5" fill="#1b2130">creates text, images,</text>
+   <text x="400" y="196" font-size="10.5" fill="#1b2130">audio and code</text>
+   <line x1="540" y1="135" x2="570" y2="78" stroke="#a15c07" stroke-width="1.5" stroke-dasharray="5 4"/>
+   <rect x="490" y="14" width="140" height="62" rx="6" fill="#a15c07"/>
+   <text x="502" y="38" font-size="14" font-weight="800" fill="#fff">Agentic AI</text>
+   <text x="502" y="57" font-size="10.5" fill="#fff">GenAI + goals + tools</text>
+   </g>
+  </svg>
+  <figcaption><b>Figure 1.1</b> Each oval sits inside the one around it. Agentic AI is drawn outside on purpose: it is not a new kind of model but a way of using a generative model, by giving it a goal, tools and the freedom to take several steps.</figcaption>
+ </figure>
+ <table>
+  <tr><th style="width:20%">Term</th><th>One-sentence meaning</th><th style="width:30%">Everyday example</th></tr>
+  <tr><td><strong>Artificial Intelligence</strong></td><td>Making machines do tasks that would need intelligence if a person did them. The term was coined for a 1956 workshop at Dartmouth College.</td><td>A chess program, a spam filter, a route planner</td></tr>
+  <tr><td><strong>Machine Learning (ML)</strong></td><td>Instead of writing rules by hand, we show the computer examples and it finds the rules itself.</td><td>Predicting which customers will leave next month</td></tr>
+  <tr><td><strong>Deep Learning (DL)</strong></td><td>Machine learning with neural networks that have many layers. It took off in 2012 when a network called AlexNet won an image-recognition contest by a wide margin.</td><td>Face unlock on a phone, speech recognition</td></tr>
+  <tr><td><strong>Generative AI (GenAI)</strong></td><td>Deep learning models that create new content (text, images, audio, video, code) instead of only labelling existing content.</td><td>ChatGPT, Gemini, Claude, image generators</td></tr>
+  <tr><td><strong>Agentic AI</strong></td><td>A generative model given a goal, tools (search, databases, email, code) and a loop, so it can plan and act over several steps.</td><td>"Find why sales fell in March and email me a chart"</td></tr>
+ </table>
+
+ <h2>1.2 Predict a label, or create something new?</h2>
+ <p>Most models you have met in data analytics are <strong>discriminative</strong>: they look at an input and output a label or a number. A generative model learns what the data itself looks like, well enough to produce new examples of it.</p>
+ <table>
+  <tr><th></th><th>Discriminative (classic ML)</th><th>Generative AI</th></tr>
+  <tr><td>Question it answers</td><td>"Is this transaction fraud?"</td><td>"Write a message explaining this blocked transaction to the customer."</td></tr>
+  <tr><td>Output</td><td>Label or number</td><td>New text, image, audio or code</td></tr>
+  <tr><td>Typical models</td><td>Logistic regression, random forest, XGBoost</td><td>GPT, Gemini, Claude, Llama, Stable Diffusion</td></tr>
+  <tr><td>Training data</td><td>Thousands to millions of labelled rows</td><td>Trillions of mostly unlabelled words, images or audio clips</td></tr>
+  <tr><td>How you judge it</td><td>Accuracy, precision, recall</td><td>Harder: usefulness, correctness, tone, safety; often needs human or AI judges</td></tr>
+ </table>
+ <div class="box simple"><b>In simple words</b><p>A discriminative model is a food critic: it tastes a dish and gives a score. A generative model is a chef: it has tasted so many dishes that it can cook a new one. Most real systems use both: a classic model flags a risky loan, and a generative model writes the explanation for the loan officer.</p></div>
+
+ <h2>1.3 How we got here: a timeline</h2>
+ <table>
+  <tr><th style="width:15%">When</th><th style="width:22%">Who</th><th>What happened, and why it matters</th></tr>
+  <tr><td>1950</td><td>Alan Turing</td><td>Proposes the "imitation game", the first serious test of machine intelligence.</td></tr>
+  <tr><td>1956</td><td>Dartmouth workshop</td><td>The term "artificial intelligence" is born.</td></tr>
+  <tr><td>1966</td><td>MIT</td><td>ELIZA, a rule-based chatbot. People trusted it far more than it deserved, a lesson that still applies.</td></tr>
+  <tr><td>2012</td><td>University of Toronto</td><td>AlexNet wins ImageNet using graphics cards (GPUs). The deep-learning era begins.</td></tr>
+  <tr><td>2013</td><td>Google</td><td>Word2Vec turns words into vectors of numbers that capture meaning (Part 5).</td></tr>
+  <tr><td>2014</td><td>Ian Goodfellow and colleagues</td><td>Generative Adversarial Networks (GANs) produce the first convincing generated images.</td></tr>
+  <tr><td>June 2017</td><td>Google</td><td>The paper "Attention Is All You Need" introduces the <strong>Transformer</strong>, the architecture behind every modern LLM.</td></tr>
+  <tr><td>2018</td><td>OpenAI, Google</td><td>GPT-1 and BERT show that pre-training on large text collections, then adapting, works extremely well.</td></tr>
+  <tr><td>May 2020</td><td>OpenAI</td><td>GPT-3 (175 billion parameters) learns new tasks from a few examples placed in the prompt.</td></tr>
+  <tr><td>30 Nov 2022</td><td>OpenAI</td><td><strong>ChatGPT</strong> launches; by widely cited estimates it reaches about 100 million users in two months.</td></tr>
+  <tr><td>2023</td><td>OpenAI, Anthropic, Meta, Google</td><td>GPT-4, Claude, Llama 2 (open weights) and Gemini 1.0. Competition and open models arrive.</td></tr>
+  <tr><td>2024</td><td>Many labs</td><td>Real-time voice and vision (GPT-4o), very long context (Gemini 1.5), the first "reasoning" models (OpenAI o1, Sep 2024), computer-use agents, and Anthropic's Model Context Protocol for connecting tools (Nov 2024).</td></tr>
+  <tr><td>2025</td><td>Many labs</td><td>Open reasoning models (DeepSeek-R1, Jan 2025), coding agents and research agents become everyday products; GPT-5, Gemini 2.5 and 3, and Claude 4 generations raise the bar on agentic tasks.</td></tr>
+  <tr><td>2026</td><td>Industry-wide</td><td>Agents move from pilots into production workflows; companies focus on evaluation, cost and governance. Model versions change every few months, so learn concepts rather than version numbers.</td></tr>
+ </table>
+ <div class="box fact"><b>Fact file</b><p>By October 2025 OpenAI reported about 800 million weekly ChatGPT users. Few technologies in history have reached that many people that quickly.</p></div>
+
+ <h2>1.4 Where GenAI creates value</h2>
+ <figure>
+  <div class="bars">
+   <span>Customer operations</span><div class="bar"><i style="width:92%"></i></div><span class="v">High</span>
+   <span>Marketing and sales</span><div class="bar"><i style="width:90%"></i></div><span class="v">High</span>
+   <span>Software engineering</span><div class="bar"><i style="width:88%"></i></div><span class="v">High</span>
+   <span>Research and analysis</span><div class="bar"><i style="width:70%"></i></div><span class="v">Medium-high</span>
+   <span>Back-office documents</span><div class="bar"><i style="width:66%"></i></div><span class="v">Medium-high</span>
+   <span>Physical operations</span><div class="bar"><i style="width:30%"></i></div><span class="v">Lower</span>
+  </div>
+  <figcaption><b>Figure 1.2</b> Where generative AI tends to add the most value, as a qualitative summary of widely published industry research (for example McKinsey's 2023 analysis, which found that about three-quarters of the value fell in customer operations, marketing and sales, software engineering and R&amp;D). Bars show relative potential, not measured numbers.</figcaption>
+ </figure>
+ <p>The pattern is simple: GenAI is strongest where work is made of <strong>language</strong> (emails, reports, code, policies, conversations) and weakest where work is physical or needs exact calculation without checking. Part 9 applies this lens to nine industries.</p>
+ <div class="box warn"><b>Watch out</b><p>"Use AI" is not a strategy. The right question is always: which specific task, done how often, by whom, with what error tolerance? A task done 10,000 times a month with a human checking the output is a great candidate. A one-off legal decision with no review is not.</p></div>
+ <div class="box discuss"><b>Discuss</b><ul>
+  <li>Name three tasks in your own job that are mostly reading or writing. Which would you trust a GenAI system to draft? Which would you never hand over?</li>
+  <li>Is a spam filter "AI"? Is it "GenAI"? Defend your answer using Figure 1.1.</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>AI ⊃ ML ⊃ DL ⊃ GenAI.</li><li>Agentic AI = GenAI + goal + tools + loop.</li><li>Discriminative models label; generative models create.</li><li>The Transformer (2017) made today's LLMs possible.</li></ul></div>
+</section>
+
+<!-- ===================== CHAPTER 2 ===================== -->
+<section class="chapter" id="ch2">
+ <div class="ch-no">Chapter 2</div>
+ <h1>How a large language model works</h1>
+ <p class="lead">A large language model (LLM) is a very good next-word predictor. That single idea, repeated billions of times during training and once per word while answering, explains both what LLMs can do and why they sometimes fail.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Explain tokens, embeddings, attention and the generation loop in plain words.</li>
+  <li>Describe how a model is trained: pre-training, fine-tuning, human feedback, reasoning training.</li>
+  <li>Explain the context window, temperature and hallucination, and why they matter for cost and accuracy.</li></ul></div>
+
+ <h2>2.1 The generation loop</h2>
+ <figure>
+  <div class="flow">
+   <div class="n"><b>1 · Your text</b>"The capital of France is"</div><span class="ar">→</span>
+   <div class="n b"><b>2 · Tokens</b>Split into pieces, each turned into a number</div><span class="ar">→</span>
+   <div class="n b"><b>3 · Transformer</b>Dozens of layers mix in context using attention</div><span class="ar">→</span>
+   <div class="n t"><b>4 · Probabilities</b>" Paris" 0.92, " the" 0.03, " a" 0.01 ...</div><span class="ar">→</span>
+   <div class="n a"><b>5 · Pick, append, repeat</b>Until a stop signal or a length limit</div>
+  </div>
+  <figcaption><b>Figure 2.1</b> Every word of every answer is produced by this loop. A 500-word reply takes roughly 650 trips round it, which is why longer answers are slower and cost more.</figcaption>
+ </figure>
+ <div class="box simple"><b>In simple words</b><p>Your phone keyboard suggests "you" after "thank". It learned that from your messages. An LLM did the same with a large share of the public internet, books and code, using billions of adjustable numbers. To predict the next word well across all that text, it had to pick up grammar, facts, writing styles and reasoning patterns along the way.</p></div>
+
+ <h2>2.2 Tokens: the units a model reads</h2>
+ <p>Models do not read letters or whole words. They read <strong>tokens</strong>: common chunks of text. "Unbelievable" might become "Un", "believ", "able". Each token has an ID number in a fixed vocabulary of 50,000 to 200,000 entries.</p>
+ <table>
+  <tr><th>Rule of thumb (English)</th><th>Value</th></tr>
+  <tr><td>1 token</td><td>about 4 characters, or three-quarters of a word</td></tr>
+  <tr><td>100 tokens</td><td>about 75 words</td></tr>
+  <tr><td>One A4 page of text</td><td>about 500 to 700 tokens</td></tr>
+  <tr><td>Hindi, Tamil and other non-Latin scripts</td><td>often 1.5 to 3 times more tokens for the same meaning, so they cost more</td></tr>
+ </table>
+ <div class="box tech"><b>Under the hood: Byte-Pair Encoding</b><p>Most tokenisers use Byte-Pair Encoding (BPE). It starts from single characters and repeatedly merges the most frequent neighbouring pair into a new token, until it reaches the target vocabulary size. Frequent words end up as one token; rare words are built from pieces. That is why a model can handle a brand-new product name: it simply uses several smaller tokens. It is also why models are bad at counting letters: "strawberry" may be three tokens, and the model never sees the individual r's.</p></div>
+ <p>Tokens matter to you for three practical reasons: <strong>billing</strong> (APIs charge per input and output token), <strong>limits</strong> (each model can read only so many tokens at once) and <strong>speed</strong> (more output tokens means a longer wait). Chapter 8 shows how to count them in code.</p>
+
+ <h2>2.3 Embeddings: meaning as coordinates</h2>
+ <p>After tokenising, each token ID is turned into an <strong>embedding</strong>: a list of hundreds or thousands of numbers. Tokens with similar meanings get similar lists. You can picture them as points on a map where "king" and "queen" sit close together, and "apple" sits near "mango".</p>
+ <figure>
+  <svg viewBox="0 0 640 260" role="img" aria-label="Two-dimensional map of word embeddings with clusters">
+   <rect x="0" y="0" width="640" height="260" fill="#fbfcfe"/>
+   <line x1="30" y1="235" x2="620" y2="235" stroke="#d9dee7"/><line x1="30" y1="15" x2="30" y2="235" stroke="#d9dee7"/>
+   <ellipse cx="160" cy="85" rx="110" ry="55" fill="#e6eef8"/>
+   <circle cx="105" cy="65" r="5" fill="#1d4e89"/><text x="113" y="61" font-family="Inter Tight, Arial" font-size="12">king</text>
+   <circle cx="205" cy="65" r="5" fill="#1d4e89"/><text x="213" y="61" font-family="Inter Tight, Arial" font-size="12">queen</text>
+   <circle cx="105" cy="115" r="5" fill="#1d4e89"/><text x="113" y="111" font-family="Inter Tight, Arial" font-size="12">man</text>
+   <circle cx="205" cy="115" r="5" fill="#1d4e89"/><text x="213" y="111" font-family="Inter Tight, Arial" font-size="12">woman</text>
+   <line x1="105" y1="65" x2="205" y2="65" stroke="#a15c07" stroke-dasharray="4 3"/><line x1="105" y1="115" x2="205" y2="115" stroke="#a15c07" stroke-dasharray="4 3"/>
+   <ellipse cx="430" cy="80" rx="120" ry="50" fill="#e3f3f1"/>
+   <circle cx="375" cy="70" r="5" fill="#0f766e"/><text x="383" y="66" font-family="Inter Tight, Arial" font-size="12">apple</text>
+   <circle cx="455" cy="55" r="5" fill="#0f766e"/><text x="463" y="51" font-family="Inter Tight, Arial" font-size="12">mango</text>
+   <circle cx="430" cy="105" r="5" fill="#0f766e"/><text x="438" y="101" font-family="Inter Tight, Arial" font-size="12">banana</text>
+   <ellipse cx="430" cy="190" rx="140" ry="38" fill="#fcf1df"/>
+   <circle cx="345" cy="190" r="5" fill="#a15c07"/><text x="353" y="186" font-family="Inter Tight, Arial" font-size="12">revenue</text>
+   <circle cx="450" cy="200" r="5" fill="#a15c07"/><text x="458" y="196" font-family="Inter Tight, Arial" font-size="12">profit</text>
+   <circle cx="520" cy="178" r="5" fill="#a15c07"/><text x="528" y="174" font-family="Inter Tight, Arial" font-size="12">sales</text>
+   <text x="60" y="190" font-family="Inter Tight, Arial" font-size="11" fill="#5b6474">Same direction from "man" to "woman"</text>
+   <text x="60" y="205" font-family="Inter Tight, Arial" font-size="11" fill="#5b6474">as from "king" to "queen"</text>
+  </svg>
+  <figcaption><b>Figure 2.2</b> Embeddings drawn in two dimensions (real ones have hundreds). The famous result from Word2Vec: king − man + woman ≈ queen. Embeddings power semantic search and RAG (Part 5).</figcaption>
+ </figure>
+
+ <h2>2.4 Attention and the Transformer</h2>
+ <p>Read: "The animal didn't cross the street because <em>it</em> was too tired." You know "it" means the animal. <strong>Attention</strong> is the mechanism that lets a model make that link. For every token, the model asks: which other tokens should I look at to understand this one? It answers with weights, and mixes in information from the tokens with the highest weights.</p>
+ <figure>
+  <svg viewBox="0 0 640 120" role="img" aria-label="Attention weights from the word it to other words">
+   <g font-family="Inter Tight, Arial" font-size="13">
+    <rect x="10" y="20" width="40" height="30" rx="4" fill="#eef2f8"/><text x="18" y="40">The</text>
+    <rect x="56" y="20" width="64" height="30" rx="4" fill="#1d4e89"/><text x="64" y="40" fill="#fff">animal</text>
+    <rect x="126" y="20" width="52" height="30" rx="4" fill="#eef2f8"/><text x="132" y="40">didn't</text>
+    <rect x="184" y="20" width="50" height="30" rx="4" fill="#eef2f8"/><text x="192" y="40">cross</text>
+    <rect x="240" y="20" width="34" height="30" rx="4" fill="#eef2f8"/><text x="246" y="40">the</text>
+    <rect x="280" y="20" width="54" height="30" rx="4" fill="#c9d8ec"/><text x="288" y="40">street</text>
+    <rect x="340" y="20" width="70" height="30" rx="4" fill="#eef2f8"/><text x="348" y="40">because</text>
+    <rect x="416" y="20" width="26" height="30" rx="4" fill="#a15c07"/><text x="424" y="40" fill="#fff">it</text>
+    <rect x="448" y="20" width="36" height="30" rx="4" fill="#eef2f8"/><text x="454" y="40">was</text>
+    <rect x="490" y="20" width="34" height="30" rx="4" fill="#eef2f8"/><text x="496" y="40">too</text>
+    <rect x="530" y="20" width="46" height="30" rx="4" fill="#9db7da"/><text x="536" y="40">tired</text>
+   </g>
+   <path d="M429 52 C 380 110, 120 110, 88 54" fill="none" stroke="#1d4e89" stroke-width="3"/>
+   <path d="M429 52 C 400 90, 330 90, 307 54" fill="none" stroke="#9db7da" stroke-width="1.5"/>
+   <path d="M429 52 C 460 85, 540 85, 553 54" fill="none" stroke="#9db7da" stroke-width="2"/>
+   <text x="160" y="112" font-family="Inter Tight, Arial" font-size="11" fill="#5b6474">Thick line = strong attention: "it" refers to "animal"</text>
+  </svg>
+  <figcaption><b>Figure 2.3</b> Attention weights for the token "it". Darker boxes receive more attention.</figcaption>
+ </figure>
+ <div class="box tech"><b>Under the hood: query, key, value</b><p>For each token the model computes three vectors: a <strong>query</strong> ("what am I looking for?"), a <strong>key</strong> ("what do I contain?") and a <strong>value</strong> ("what I pass on if chosen"). Attention scores are the query of one token multiplied with the keys of all tokens, scaled and turned into weights with softmax: Attention(Q,K,V) = softmax(QK<sup>T</sup>/√d)·V. Many of these run in parallel ("multi-head attention"), and dozens of such layers are stacked. Because all tokens are processed in parallel, Transformers train efficiently on GPUs, which is why models could grow so large so fast. The cost of attention grows with the square of the input length, which is why very long inputs are expensive.</p></div>
+
+ <h2>2.5 How a model goes to school</h2>
+ <figure>
+  <div class="flow">
+   <div class="n b"><b>Pre-training</b>Predict the next token on trillions of tokens. Months, thousands of GPUs. Result: a base model that knows a lot but only continues text.</div><span class="ar">→</span>
+   <div class="n t"><b>Supervised fine-tuning</b>Learn from example conversations written by people. Result: follows instructions.</div><span class="ar">→</span>
+   <div class="n a"><b>Preference tuning</b>Humans (or AI judges) rank answers; the model is nudged toward preferred ones (RLHF, DPO).</div><span class="ar">→</span>
+   <div class="n"><b>Reasoning training</b>Reward correct answers on maths and code; the model learns to think step by step before answering.</div>
+  </div>
+  <figcaption><b>Figure 2.4</b> The training stages of a modern chat model. Pre-training uses most of the computing power; the later stages shape helpfulness, tone and safety.</figcaption>
+ </figure>
+ <table>
+  <tr><th>Term</th><th>Plain meaning</th><th>Introduced</th></tr>
+  <tr><td>RLHF</td><td>Reinforcement Learning from Human Feedback: people rank answers, a "reward model" learns their taste, the LLM is trained to score well.</td><td>OpenAI InstructGPT, Jan 2022</td></tr>
+  <tr><td>Constitutional AI</td><td>An AI critiques answers against written principles, reducing the need for human labels.</td><td>Anthropic, Dec 2022</td></tr>
+  <tr><td>DPO</td><td>Direct Preference Optimization: learn straight from "this answer is better than that one" pairs, no separate reward model.</td><td>Stanford, 2023</td></tr>
+  <tr><td>Reasoning RL</td><td>Reward the model when the final maths answer or code test is correct, so it learns to reason at length.</td><td>OpenAI o1 (2024), DeepSeek-R1 (2025)</td></tr>
+ </table>
+ <div class="box simple"><b>In simple words</b><p>Pre-training is a student who has read every book in the library but never had a conversation. Fine-tuning is an apprenticeship with model answers. Preference tuning is a teacher marking the student's own attempts. Reasoning training is endless practice exams with an answer key.</p></div>
+
+ <h2>2.6 Parameters, size and what "large" means</h2>
+ <p><strong>Parameters</strong> are the adjustable numbers inside the network. GPT-3 had 175 billion. Meta reported training Llama 3 on over 15 trillion tokens. Frontier labs no longer publish exact sizes for their top models. Bigger is not automatically better for your task: small, cheap models are often good enough for classification, extraction and routing, and Chapter 8 shows how to compare cost against quality.</p>
+
+ <h2>2.7 The context window</h2>
+ <p>The <strong>context window</strong> is the maximum number of tokens a model can consider in one request: your instructions, any documents, the conversation so far and its own answer, all together. It is the model's working memory for that one request.</p>
+ <figure>
+  <svg viewBox="0 0 640 90" role="img" aria-label="A context window bar split into system instructions, history, documents, question and answer space">
+   <rect x="5" y="10" width="630" height="44" rx="6" fill="#f3f6fa" stroke="#d9dee7"/>
+   <rect x="5" y="10" width="80" height="44" rx="6" fill="#e6eef8"/><text x="14" y="37" font-family="Inter Tight, Arial" font-size="12" fill="#1d4e89">System</text>
+   <rect x="85" y="10" width="160" height="44" fill="#e3f3f1"/><text x="95" y="37" font-family="Inter Tight, Arial" font-size="12" fill="#0f766e">Chat history</text>
+   <rect x="245" y="10" width="240" height="44" fill="#fcf1df"/><text x="255" y="37" font-family="Inter Tight, Arial" font-size="12" fill="#a15c07">Documents you pasted</text>
+   <rect x="485" y="10" width="60" height="44" fill="#fdecea"/><text x="491" y="37" font-family="Inter Tight, Arial" font-size="12" fill="#b42318">Question</text>
+   <rect x="545" y="10" width="90" height="44" rx="6" fill="#fff" stroke="#0f766e" stroke-dasharray="4 3"/><text x="553" y="37" font-family="Inter Tight, Arial" font-size="12" fill="#0f766e">Answer room</text>
+   <text x="5" y="78" font-family="Inter Tight, Arial" font-size="11" fill="#5b6474">GPT-3 (2020): about 2,000 tokens · GPT-4 (2023): 8,000 to 32,000 · leading models in 2025-26: 200,000 to over 1,000,000</text>
+  </svg>
+  <figcaption><b>Figure 2.5</b> Everything shares one budget. When it fills, old material must be dropped, summarised or fetched only when needed, which is exactly what RAG does (Part 5).</figcaption>
+ </figure>
+ <div class="box warn"><b>Watch out: bigger windows are not free</b><p>You pay for every input token on every request. Models also use information at the start and end of a long input better than information buried in the middle, a finding called "lost in the middle" (Liu et al., 2023). Send the right text, not all the text.</p></div>
+
+ <h2>2.8 Temperature: why answers vary</h2>
+ <p>At each step the model has a probability for every possible next token. <strong>Temperature</strong> controls how adventurous the pick is. At 0 it always picks the most likely token (consistent, good for extraction). Around 1 it samples more freely (varied, good for brainstorming). Above about 1.3 output becomes erratic. Chapter 6 shows every such dial in code.</p>
+ <figure>
+  <div class="bars">
+   <span>"mat" · temp 0.3</span><div class="bar"><i style="width:94%"></i></div><span class="v">94%</span>
+   <span>"floor" · temp 0.3</span><div class="bar"><i style="width:5%"></i></div><span class="v">5%</span>
+   <span>"mat" · temp 1.0</span><div class="bar"><i style="width:62%"></i></div><span class="v">62%</span>
+   <span>"floor" · temp 1.0</span><div class="bar"><i style="width:21%"></i></div><span class="v">21%</span>
+   <span>"sofa" · temp 1.0</span><div class="bar"><i style="width:15%"></i></div><span class="v">15%</span>
+  </div>
+  <figcaption><b>Figure 2.6</b> Illustrative next-word probabilities after "The cat sat on the". Low temperature concentrates probability on the top choice; higher temperature spreads it out.</figcaption>
+ </figure>
+
+ <h2>2.9 Hallucination: confident and wrong</h2>
+ <p>A <strong>hallucination</strong> is a fluent, confident answer that is false. It happens because the model is trained to produce the most plausible continuation, and plausible is not the same as true. Two well-known cases:</p>
+ <ul>
+  <li><strong>Mata v. Avianca (New York, 2023):</strong> lawyers submitted a brief citing court cases suggested by ChatGPT. Several cases did not exist, and the court fined the lawyers.</li>
+  <li><strong>Moffatt v. Air Canada (Canada, Feb 2024):</strong> the airline's website chatbot invented a refund policy. A tribunal ruled the airline had to honour it.</li>
+ </ul>
+ <table>
+  <tr><th>Why it happens</th><th>What reduces it</th></tr>
+  <tr><td>No fact database inside the model; knowledge is stored as patterns</td><td>Give the model the source text and ask it to answer only from it (RAG, Part 5)</td></tr>
+  <tr><td>Training data rarely says "I don't know"</td><td>Explicitly allow and request "I don't know" (Chapter 10)</td></tr>
+  <tr><td>Knowledge stops at a cutoff date</td><td>Search tools and up-to-date documents</td></tr>
+  <tr><td>Exact arithmetic is not how LLMs work</td><td>Let the model write and run code, or call a calculator tool (Part 6)</td></tr>
+ </table>
+ <div class="box discuss"><b>Discuss</b><ul>
+  <li>An LLM only predicts the next word. How, then, can it solve a maths problem or write working code? Is that "understanding"?</li>
+  <li>Who should be responsible when a company chatbot gives wrong information: the company, the model provider, or the customer who trusted it?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>LLM = next-token predictor, run in a loop.</li><li>Tokens are the unit of cost and limits.</li><li>Embeddings place meaning on a map; attention links related words.</li><li>Training: pre-train, fine-tune, preference-tune, reasoning RL.</li><li>Context window = working memory for one request.</li><li>Hallucinations are designed out with sources, tools and checks, not by hoping.</li></ul></div>
+</section>

@@ -1,0 +1,300 @@
+<section class="part" id="part2">
+ <div class="pn">Part 2</div>
+ <h1>Talking to LLMs through APIs</h1>
+ <p>Chat apps are for people. APIs are for programs. In this part you learn the developer's view of a language model: how to send a request, every setting that changes the answer, how to get clean structured data back, and how to keep cost and errors under control. Every example is shown for both OpenAI and Gemini.</p>
+ <ol start="5"><li>The API blueprint: OpenAI and Gemini side by side</li><li>The dials: temperature, top_p, max tokens and more</li><li>Structured output: getting JSON you can trust</li><li>Tokens, cost, limits and errors</li><li>Mini-project: the earnings-call analyst</li></ol>
+</section>
+
+<!-- ===================== CHAPTER 5 ===================== -->
+<section class="chapter" id="ch5">
+ <div class="ch-no">Chapter 5</div>
+ <h1>The API blueprint: OpenAI and Gemini side by side</h1>
+ <p class="lead">An API call is a structured message from your program to a model, and a structured reply back. Once you understand the parts of that message, every provider looks familiar.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Make a first call to both OpenAI and Gemini and read the reply.</li>
+  <li>Use system, user and assistant roles correctly.</li>
+  <li>Explain why the model "forgets" between calls, and how apps create memory.</li></ul></div>
+
+ <h2>5.1 What happens in one API call</h2>
+ <figure>
+  <div class="flow">
+   <div class="n"><b>Your program</b>Builds a request: model name, messages, settings</div><span class="ar">→</span>
+   <div class="n b"><b>HTTPS request</b>Sent with your API key to the provider</div><span class="ar">→</span>
+   <div class="n t"><b>Model runs</b>Generation loop from Chapter 2</div><span class="ar">→</span>
+   <div class="n b"><b>Response object</b>Text, finish reason, token usage</div><span class="ar">→</span>
+   <div class="n a"><b>Your program</b>Reads the text, logs usage, continues</div>
+  </div>
+  <figcaption><b>Figure 5.1</b> One request, one response. Nothing is remembered on the provider's side for the next call (unless you use special stateful features).</figcaption>
+ </figure>
+
+ <h2>5.2 Your first call</h2>
+ <div class="pair">
+  <div><div class="lab">OpenAI · Chat Completions</div><pre><span class="k">from</span> openai <span class="k">import</span> OpenAI
+openai_client = OpenAI(api_key=OPENAI_API_KEY)
+
+response = openai_client.chat.completions.create(
+    model=<span class="s">"gpt-4.1-mini"</span>,
+    messages=[
+        {<span class="s">"role"</span>: <span class="s">"user"</span>,
+         <span class="s">"content"</span>: <span class="s">"In one sentence, what is generative AI?"</span>}
+    ],
+)
+print(response.choices[0].message.content)</pre></div>
+  <div><div class="lab">Gemini · google-genai SDK</div><pre><span class="k">from</span> google <span class="k">import</span> genai
+gemini_client = genai.Client(api_key=GEMINI_API_KEY)
+
+response = gemini_client.models.generate_content(
+    model=<span class="s">"gemini-2.5-flash"</span>,
+    contents=<span class="s">"In one sentence, what is generative AI?"</span>,
+)
+
+
+
+print(response.text)</pre></div>
+ </div>
+ <div class="box simple"><b>In simple words</b><p>Both calls say the same thing: "Model, here is my message, please reply." OpenAI wraps your message in a list of role-tagged dictionaries. Gemini lets you pass a plain string for simple cases. The reply comes back as an object, and you pick the text out of it.</p></div>
+
+ <h2>5.3 Inside the response object</h2>
+ <table>
+  <tr><th>What you want</th><th>OpenAI</th><th>Gemini</th></tr>
+  <tr><td>The answer text</td><td><code>response.choices[0].message.content</code></td><td><code>response.text</code></td></tr>
+  <tr><td>Why it stopped</td><td><code>response.choices[0].finish_reason</code></td><td><code>response.candidates[0].finish_reason</code></td></tr>
+  <tr><td>Input tokens</td><td><code>response.usage.prompt_tokens</code></td><td><code>response.usage_metadata.prompt_token_count</code></td></tr>
+  <tr><td>Output tokens</td><td><code>response.usage.completion_tokens</code></td><td><code>response.usage_metadata.candidates_token_count</code></td></tr>
+  <tr><td>Thinking tokens</td><td>inside <code>completion_tokens_details</code> for reasoning models</td><td><code>response.usage_metadata.thoughts_token_count</code></td></tr>
+  <tr><td>Model actually used</td><td><code>response.model</code></td><td><code>response.model_version</code></td></tr>
+ </table>
+ <h3>The finish reason: the most under-used field</h3>
+ <table>
+  <tr><th>Value (OpenAI / Gemini)</th><th>Meaning</th><th>What to do</th></tr>
+  <tr><td><code>stop</code> / <code>STOP</code></td><td>Finished naturally</td><td>Nothing; this is healthy</td></tr>
+  <tr><td><code>length</code> / <code>MAX_TOKENS</code></td><td>Hit your length limit; the answer is cut off</td><td>Raise the limit or ask for a shorter answer</td></tr>
+  <tr><td><code>content_filter</code> / <code>SAFETY</code></td><td>Blocked by safety filters</td><td>Handle gracefully; show a polite message</td></tr>
+  <tr><td><code>tool_calls</code></td><td>The model wants to call one of your functions</td><td>Run the function (Part 6)</td></tr>
+ </table>
+
+ <h2>5.4 Roles: system, user, assistant</h2>
+ <table>
+  <tr><th>Role</th><th>Think of it as</th><th>OpenAI</th><th>Gemini</th></tr>
+  <tr><td>System</td><td>The job description and house rules, read first</td><td>A message with <code>"role": "system"</code></td><td><code>system_instruction</code> in the config</td></tr>
+  <tr><td>User</td><td>The person (or your program) asking</td><td><code>"role": "user"</code></td><td><code>role="user"</code></td></tr>
+  <tr><td>Assistant / model</td><td>The model's earlier replies, or examples you write</td><td><code>"role": "assistant"</code></td><td><code>role="model"</code></td></tr>
+ </table>
+ <div class="pair">
+  <div><div class="lab">OpenAI · system message</div><pre>messages = [
+  {<span class="s">"role"</span>: <span class="s">"system"</span>,
+   <span class="s">"content"</span>: <span class="s">"You are a patient maths tutor for "</span>
+              <span class="s">"class 8 students. Use Indian examples."</span>},
+  {<span class="s">"role"</span>: <span class="s">"user"</span>,
+   <span class="s">"content"</span>: <span class="s">"What is a percentage?"</span>},
+]
+r = openai_client.chat.completions.create(
+    model=OPENAI_MODEL, messages=messages)
+print(r.choices[0].message.content)</pre></div>
+  <div><div class="lab">Gemini · system_instruction</div><pre><span class="k">from</span> google.genai <span class="k">import</span> types
+
+config = types.GenerateContentConfig(
+  system_instruction=<span class="s">"You are a patient maths tutor "</span>
+     <span class="s">"for class 8 students. Use Indian examples."</span>,
+)
+r = gemini_client.models.generate_content(
+    model=GEMINI_MODEL,
+    contents=<span class="s">"What is a percentage?"</span>,
+    config=config)
+print(r.text)</pre></div>
+ </div>
+ <div class="box tech"><b>Under the hood</b><p>Before the model sees your request, the roles are flattened into one long token sequence with special marker tokens around each role. The model was trained to treat system text as higher-priority instructions. That priority is learned behaviour, not a security wall, which is why a clever user message can sometimes override it (prompt injection, Chapter 10).</p></div>
+
+ <h2>5.5 The model has no memory</h2>
+ <p>Each API call is independent. If you tell the model your name in one call and ask for it in the next, it cannot know. Chat apps create the illusion of memory by <strong>re-sending the whole conversation</strong> with every new message.</p>
+ <div class="pair">
+  <div><div class="lab">OpenAI · keep a history list</div><pre>history = [{<span class="s">"role"</span>: <span class="s">"system"</span>, <span class="s">"content"</span>: <span class="s">"Be brief."</span>}]
+
+<span class="k">def</span> chat_openai(user_text):
+    history.append({<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: user_text})
+    r = openai_client.chat.completions.create(
+        model=OPENAI_MODEL, messages=history)
+    answer = r.choices[0].message.content
+    history.append({<span class="s">"role"</span>: <span class="s">"assistant"</span>,
+                    <span class="s">"content"</span>: answer})
+    <span class="k">return</span> answer
+
+chat_openai(<span class="s">"My name is Riya."</span>)
+print(chat_openai(<span class="s">"What is my name?"</span>))</pre></div>
+  <div><div class="lab">Gemini · chat session object</div><pre>chat = gemini_client.chats.create(
+    model=GEMINI_MODEL,
+    config=types.GenerateContentConfig(
+        system_instruction=<span class="s">"Be brief."</span>),
+)
+<span class="c"># the chat object keeps the history for you</span>
+chat.send_message(<span class="s">"My name is Riya."</span>)
+r = chat.send_message(<span class="s">"What is my name?"</span>)
+print(r.text)
+
+<span class="c"># you can still look at the history:</span>
+<span class="k">for</span> m <span class="k">in</span> chat.get_history():
+    print(m.role, <span class="s">":"</span>, m.parts[0].text[:60])</pre></div>
+ </div>
+ <div class="box warn"><b>Watch out: history costs money</b><p>Message 30 of a conversation re-sends messages 1 to 29. Cost grows with every turn. Chapter 11 shows how to keep only recent turns or summarise old ones, and Chapter 8 measures the growth.</p></div>
+
+ <h2>5.6 Streaming: show words as they arrive</h2>
+ <div class="pair">
+  <div><div class="lab">OpenAI</div><pre>stream = openai_client.chat.completions.create(
+    model=OPENAI_MODEL,
+    messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>,
+               <span class="s">"content"</span>: <span class="s">"Explain UPI in 5 lines."</span>}],
+    stream=<span class="k">True</span>,
+)
+<span class="k">for</span> chunk <span class="k">in</span> stream:
+    piece = chunk.choices[0].delta.content
+    <span class="k">if</span> piece:
+        print(piece, end=<span class="s">""</span>)</pre></div>
+  <div><div class="lab">Gemini</div><pre>stream = gemini_client.models.generate_content_stream(
+    model=GEMINI_MODEL,
+    contents=<span class="s">"Explain UPI in 5 lines."</span>,
+)
+
+
+
+<span class="k">for</span> chunk <span class="k">in</span> stream:
+    <span class="k">if</span> chunk.text:
+        print(chunk.text, end=<span class="s">""</span>)</pre></div>
+ </div>
+ <p>Streaming does not make the full answer faster, but the user sees the first words in under a second instead of waiting for the whole reply. Every chat product streams.</p>
+
+ <h2>5.7 Two OpenAI APIs: which one?</h2>
+ <p>OpenAI offers the <strong>Chat Completions API</strong> (used in this guide, and the format most other providers and frameworks copy) and the newer <strong>Responses API</strong> (March 2025), which adds built-in tools such as web search and can keep conversation state on OpenAI's side. Learn Chat Completions first: the concepts carry over directly, and LangChain, LangGraph and AutoGen (Parts 6 and 7) accept both.</p>
+ <div class="box try"><b>Try it · Notebook 01_first_api_calls, sections 1 to 4</b><p>Make your first call with each provider, print every field of the response, change the system message to three different personas, and prove to yourself that the model has no memory between calls.</p></div>
+ <div class="box discuss"><b>Discuss</b><ul><li>Why do you think providers made the API stateless, when users clearly want memory?</li><li>When would you not want to stream a response?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Request = model + messages + settings.</li><li>Read text, finish reason and token usage from every response.</li><li>System sets rules; user asks; assistant/model replies.</li><li>Memory is your program re-sending history.</li></ul></div>
+</section>
+
+<!-- ===================== CHAPTER 6 ===================== -->
+<section class="chapter" id="ch6">
+ <div class="ch-no">Chapter 6</div>
+ <h1>The dials: temperature, top_p, max tokens and more</h1>
+ <p class="lead">The same prompt can produce a crisp fact, a creative slogan, or nonsense, depending on a few settings. This chapter explains every important setting, what it does to the token-picking step from Chapter 2, and the values professionals actually use.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Set temperature, top_p, maximum output length and stop sequences in both APIs.</li>
+  <li>Choose settings for extraction, chat and creative tasks.</li>
+  <li>Make outputs more repeatable for testing.</li></ul></div>
+
+ <h2>6.1 The cheat sheet</h2>
+ <table>
+  <tr><th>Setting</th><th>OpenAI name</th><th>Gemini name (in config)</th><th>What it does</th><th>Typical values</th></tr>
+  <tr><td>Temperature</td><td><code>temperature</code></td><td><code>temperature</code></td><td>Randomness of each word choice</td><td>0 to 0.3 facts; 0.7 to 1.0 ideas</td></tr>
+  <tr><td>Top-p</td><td><code>top_p</code></td><td><code>top_p</code></td><td>Only consider the most likely words that together cover probability p</td><td>0.9 to 1.0; change temperature or top_p, not both</td></tr>
+  <tr><td>Top-k</td><td>not available</td><td><code>top_k</code></td><td>Only consider the k most likely words</td><td>Leave default</td></tr>
+  <tr><td>Max output length</td><td><code>max_completion_tokens</code> (older name <code>max_tokens</code>)</td><td><code>max_output_tokens</code></td><td>Hard cap on answer length</td><td>Set it to control cost</td></tr>
+  <tr><td>Stop sequences</td><td><code>stop</code></td><td><code>stop_sequences</code></td><td>Text that ends the answer immediately</td><td>Up to 4 (OpenAI) or 5 (Gemini)</td></tr>
+  <tr><td>Number of answers</td><td><code>n</code></td><td><code>candidate_count</code></td><td>Several independent answers in one call</td><td>1; use 3 to 5 for options or voting</td></tr>
+  <tr><td>Repetition control</td><td><code>frequency_penalty</code>, <code>presence_penalty</code></td><td><code>frequency_penalty</code>, <code>presence_penalty</code></td><td>Discourage repeating words or topics</td><td>0 to 0.5</td></tr>
+  <tr><td>Seed</td><td><code>seed</code></td><td><code>seed</code></td><td>Makes sampling more repeatable</td><td>Any fixed number for tests</td></tr>
+  <tr><td>Thinking budget</td><td><code>reasoning_effort</code> (reasoning models)</td><td><code>thinking_config</code></td><td>How much the model reasons before answering</td><td>Low for simple tasks</td></tr>
+ </table>
+
+ <h2>6.2 Temperature in action</h2>
+ <div class="pair">
+  <div><div class="lab">OpenAI</div><pre>prompt = <span class="s">"Suggest a two-word name for a chai cafe."</span>
+<span class="k">for</span> temp <span class="k">in</span> [0.0, 1.2]:
+    <span class="k">for</span> run <span class="k">in</span> range(3):
+        r = openai_client.chat.completions.create(
+            model=OPENAI_MODEL,
+            messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>,
+                       <span class="s">"content"</span>: prompt}],
+            temperature=temp,
+            max_completion_tokens=10,
+        )
+        print(temp, r.choices[0].message.content)</pre></div>
+  <div><div class="lab">Gemini</div><pre>prompt = <span class="s">"Suggest a two-word name for a chai cafe."</span>
+<span class="k">for</span> temp <span class="k">in</span> [0.0, 1.2]:
+    <span class="k">for</span> run <span class="k">in</span> range(3):
+        r = gemini_client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                temperature=temp,
+                max_output_tokens=10,
+                thinking_config=types.ThinkingConfig(
+                    thinking_budget=0)),
+        )
+        print(temp, r.text)</pre></div>
+ </div>
+ <p>At temperature 0 you will usually see the same name three times. At 1.2 you will see three different ones. Neither is "better": consistency suits a bank statement summary, variety suits an ad campaign.</p>
+ <div class="box warn"><b>Watch out: Gemini thinking and short limits</b><p>Gemini 2.5 Flash reasons before answering, and those thinking tokens count against <code>max_output_tokens</code>. With a tiny limit such as 10, the model can spend it all on thinking and return an empty answer. For short, simple tasks set <code>thinking_budget=0</code> as above; for hard tasks leave thinking on and allow more tokens.</p></div>
+
+ <h2>6.3 Temperature versus top_p</h2>
+ <figure>
+  <svg viewBox="0 0 640 190" role="img" aria-label="Temperature reshapes the whole probability distribution; top_p cuts off the tail">
+   <g font-family="Inter Tight, Arial" font-size="11">
+   <text x="10" y="18" font-weight="700" fill="#1d4e89">Temperature reshapes all bars</text>
+   <rect x="20" y="40" width="34" height="110" fill="#1d4e89"/><rect x="62" y="110" width="34" height="40" fill="#1d4e89"/><rect x="104" y="125" width="34" height="25" fill="#1d4e89"/><rect x="146" y="140" width="34" height="10" fill="#1d4e89"/><rect x="188" y="145" width="34" height="5" fill="#1d4e89"/>
+   <text x="20" y="168">low temperature: tall winner</text>
+   <rect x="20" y="40" width="0" height="0"/>
+   <g transform="translate(250,0)"><rect x="20" y="85" width="34" height="65" fill="#9db7da"/><rect x="62" y="100" width="34" height="50" fill="#9db7da"/><rect x="104" y="108" width="34" height="42" fill="#9db7da"/><rect x="146" y="118" width="34" height="32" fill="#9db7da"/><rect x="188" y="126" width="34" height="24" fill="#9db7da"/><text x="20" y="168">high temperature: flatter</text></g>
+   <text x="490" y="18" font-weight="700" fill="#0f766e">top_p = 0.8 cuts the tail</text>
+   <g transform="translate(470,0)"><rect x="20" y="60" width="26" height="90" fill="#0f766e"/><rect x="50" y="105" width="26" height="45" fill="#0f766e"/><rect x="80" y="130" width="26" height="20" fill="#d9dee7"/><rect x="110" y="140" width="26" height="10" fill="#d9dee7"/><text x="20" y="168">grey = never picked</text></g>
+   <line x1="10" y1="150" x2="630" y2="150" stroke="#5b6474"/>
+   </g>
+  </svg>
+  <figcaption><b>Figure 6.1</b> Temperature changes the shape of every probability; top_p keeps only the smallest set of top words whose probabilities add up to p, then samples among them.</figcaption>
+ </figure>
+
+ <h2>6.4 Length limits and stop sequences</h2>
+ <div class="pair">
+  <div><div class="lab">OpenAI</div><pre>r = openai_client.chat.completions.create(
+    model=OPENAI_MODEL,
+    messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>,
+      <span class="s">"content"</span>: <span class="s">"List 5 Indian cities, numbered."</span>}],
+    stop=[<span class="s">"4."</span>],          <span class="c"># stop before item 4</span>
+    max_completion_tokens=100,
+)
+print(r.choices[0].message.content)
+print(r.choices[0].finish_reason)   <span class="c"># 'stop'</span></pre></div>
+  <div><div class="lab">Gemini</div><pre>r = gemini_client.models.generate_content(
+    model=GEMINI_MODEL,
+    contents=<span class="s">"List 5 Indian cities, numbered."</span>,
+    config=types.GenerateContentConfig(
+        stop_sequences=[<span class="s">"4."</span>],
+        max_output_tokens=300,
+    ),
+)
+print(r.text)
+print(r.candidates[0].finish_reason)</pre></div>
+ </div>
+ <p>The stop text itself is never included in the answer. Stop sequences are handy when you ask for a fixed structure and want to cut off anything after it.</p>
+
+ <h2>6.5 Several answers at once, and repeatability</h2>
+ <div class="pair">
+  <div><div class="lab">OpenAI</div><pre>r = openai_client.chat.completions.create(
+    model=OPENAI_MODEL,
+    messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>,
+      <span class="s">"content"</span>: <span class="s">"Tagline for an electric scooter."</span>}],
+    n=3, temperature=1.0, seed=42,
+)
+<span class="k">for</span> c <span class="k">in</span> r.choices:
+    print(<span class="s">"-"</span>, c.message.content)</pre></div>
+  <div><div class="lab">Gemini</div><pre>r = gemini_client.models.generate_content(
+    model=GEMINI_MODEL,
+    contents=<span class="s">"Tagline for an electric scooter."</span>,
+    config=types.GenerateContentConfig(
+        candidate_count=3, temperature=1.0, seed=42),
+)
+<span class="k">for</span> c <span class="k">in</span> r.candidates:
+    print(<span class="s">"-"</span>, c.content.parts[0].text)</pre></div>
+ </div>
+ <div class="box tech"><b>Under the hood: why temperature 0 is not perfectly repeatable</b><p>Even at temperature 0 with a fixed seed, answers can occasionally differ because the provider's servers run calculations in parallel on different hardware, and tiny rounding differences can change which token wins a near-tie. For audits, store the exact output you used, not just the settings.</p></div>
+
+ <h2>6.6 Recommended settings by task</h2>
+ <table>
+  <tr><th>Task</th><th>Temperature</th><th>Other settings</th></tr>
+  <tr><td>Extract fields from an invoice, classify a ticket</td><td>0</td><td>Structured output (Chapter 7); small max tokens</td></tr>
+  <tr><td>Summarise a report for management</td><td>0.2 to 0.4</td><td>Ask for a word limit in the prompt as well</td></tr>
+  <tr><td>Customer chat</td><td>0.3 to 0.7</td><td>Stream; cap length</td></tr>
+  <tr><td>Marketing copy, brainstorming</td><td>0.8 to 1.1</td><td><code>n</code>/<code>candidate_count</code> of 3 to 5</td></tr>
+  <tr><td>Code generation</td><td>0 to 0.2</td><td>Test the code; never trust it untested</td></tr>
+ </table>
+ <div class="box try"><b>Try it · Notebook 01_first_api_calls, sections 5 to 8</b><p>Run the temperature, top_p, stop, n/candidate_count and seed experiments with both providers and record what changes in a small table.</p></div>
+ <div class="box discuss"><b>Discuss</b><ul><li>A bank's compliance team wants "the same answer every time". Which settings help, and why can you still not promise it?</li><li>When might a higher temperature be a safety risk?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Temperature = randomness; top_p = candidate pool.</li><li>Always cap output length.</li><li>Gemini thinking tokens count toward the output limit.</li><li>Pick settings by task, not by habit.</li></ul></div>
+</section>

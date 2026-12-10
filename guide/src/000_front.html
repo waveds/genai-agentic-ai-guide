@@ -1,0 +1,110 @@
+<section class="cover">
+ <div class="top">A PRACTICAL GUIDE FOR PROFESSIONALS AND STUDENTS</div>
+ <svg viewBox="0 0 400 400" aria-hidden="true">
+  <g fill="none" stroke="#3d6aa8" stroke-width="1.2">
+   <circle cx="200" cy="200" r="60"/><circle cx="200" cy="200" r="110" stroke-dasharray="4 6"/><circle cx="200" cy="200" r="165" stroke="#2c4e80"/>
+  </g>
+  <g fill="#5b8fd4"><circle cx="200" cy="140" r="6"/><circle cx="252" cy="230" r="6"/><circle cx="148" cy="230" r="6"/></g>
+  <g fill="#2dd4bf"><circle cx="310" cy="200" r="7"/><circle cx="90" cy="200" r="7"/><circle cx="200" cy="90" r="7"/><circle cx="200" cy="310" r="7"/></g>
+  <g stroke="#5b8fd4" stroke-width="1.4"><line x1="200" y1="140" x2="252" y2="230"/><line x1="252" y1="230" x2="148" y2="230"/><line x1="148" y1="230" x2="200" y2="140"/></g>
+  <g stroke="#2dd4bf" stroke-width="1" stroke-dasharray="3 4"><line x1="200" y1="140" x2="200" y2="90"/><line x1="252" y1="230" x2="310" y2="200"/><line x1="148" y1="230" x2="90" y2="200"/><line x1="200" y1="230" x2="200" y2="310"/></g>
+  <g fill="#f59e0b"><circle cx="200" cy="35" r="5"/><circle cx="365" cy="200" r="5"/><circle cx="35" cy="200" r="5"/><circle cx="200" cy="365" r="5"/></g>
+ </svg>
+ <div style="position:relative;z-index:1;max-width:150mm">
+  <h1>The Complete Guide to Generative AI and Agentic AI with Python</h1>
+  <p class="sub">From how a language model writes one word, to agents that plan, use tools and work in teams. Theory in plain language, every example coded with both the OpenAI API and the Google Gemini API, and industry projects for e-commerce, banking, finance, FMCG, automobile, infrastructure, cybersecurity, cloud and DevOps.</p>
+ </div>
+ <div class="meta">Edition 1 · December 2026 · Companion notebooks and datasets: github.com/waveds/genai-agentic-ai-guide</div>
+</section>
+
+<section class="chapter" id="how-to-use">
+ <h1>How to use this guide</h1>
+ <p class="lead">This guide is written for people who know basic Python, NumPy and pandas, and want to become genuinely useful with Generative AI and Agentic AI at work. You do not need a maths degree. Every idea is introduced in everyday language first, then in the technical terms you will meet in documentation, job descriptions and interviews.</p>
+
+ <h2>What makes this guide different</h2>
+ <ul>
+  <li><strong>Two providers, side by side.</strong> Every important example is written twice: once with the OpenAI API and once with the Google Gemini API. Seeing both teaches you the ideas that all providers share, so you are never locked into one company's way of doing things.</li>
+  <li><strong>Theory, then practice, then discussion.</strong> Each chapter explains the concept, shows it in code, and ends with discussion questions you can debate in class or with your team.</li>
+  <li><strong>Built around real industries.</strong> Part 9 has a playbook for each of nine industries: what people in that industry actually do with AI every day, which tasks are worth automating, the risks, and a project to build.</li>
+  <li><strong>Projects with data.</strong> Every project comes with a dataset and a Google Colab notebook in the companion repository, so you can run it in your browser without installing anything.</li>
+ </ul>
+
+ <h2>How each chapter is laid out</h2>
+ <table>
+  <tr><th style="width:32%">Box</th><th>What it contains</th></tr>
+  <tr><td><div class="box simple" style="margin:0;padding:1.5mm 2.5mm"><b style="margin:0">In simple words</b></div></td><td>The idea explained without jargon, usually with an everyday comparison.</td></tr>
+  <tr><td><div class="box tech" style="margin:0;padding:1.5mm 2.5mm"><b style="margin:0">Under the hood</b></div></td><td>The technical explanation and the correct terms.</td></tr>
+  <tr><td><div class="box warn" style="margin:0;padding:1.5mm 2.5mm"><b style="margin:0">Watch out</b></div></td><td>Common mistakes, risks and real incidents.</td></tr>
+  <tr><td><div class="box fact" style="margin:0;padding:1.5mm 2.5mm"><b style="margin:0">Fact file</b></div></td><td>Dates, numbers and recent developments worth remembering.</td></tr>
+  <tr><td><div class="box try" style="margin:0;padding:1.5mm 2.5mm"><b style="margin:0">Try it</b></div></td><td>A short exercise, usually linked to a notebook.</td></tr>
+  <tr><td><div class="box discuss" style="margin:0;padding:1.5mm 2.5mm"><b style="margin:0">Discuss</b></div></td><td>Questions for class or team discussion. There is rarely one right answer.</td></tr>
+ </table>
+
+ <h2>How the code is shown</h2>
+ <p>When both providers are shown, OpenAI is on the left and Gemini on the right. Read them together: the differences are mostly in names, not in ideas.</p>
+ <div class="pair">
+  <div><div class="lab">OpenAI</div><pre>reply = openai_client.chat.completions.create(
+    model=OPENAI_MODEL,
+    messages=[{"role": "user",
+               "content": "Hello"}],
+)
+print(reply.choices[0].message.content)</pre></div>
+  <div><div class="lab">Gemini</div><pre>reply = gemini_client.models.generate_content(
+    model=GEMINI_MODEL,
+    contents="Hello",
+)
+print(reply.text)</pre></div>
+ </div>
+ <p>All code uses only the Python covered in a standard introductory course: variables, lists, dictionaries, loops, functions, f-strings, file handling, <code>try</code>/<code>except</code>, NumPy and pandas. When a library needs something more advanced, such as a class, the guide explains what that piece of code does in plain words.</p>
+
+ <h2>The companion repository</h2>
+ <p>Everything practical lives at <strong>github.com/waveds/genai-agentic-ai-guide</strong>:</p>
+ <ul>
+  <li><code>notebooks/</code>: one Colab notebook per chapter that has code, plus project notebooks. Each opens in Google Colab with one click.</li>
+  <li><code>datasets/</code>: the data for every project. All company data in this guide is synthetic (made up for teaching) unless a public source is named.</li>
+  <li><code>guide/</code>: this guide as a PDF and as a web page.</li>
+ </ul>
+ <div class="box warn"><b>Watch out: never paste an API key into a notebook</b><p>An API key works like a password that spends money. A key written inside a notebook leaks the moment the notebook is shared, uploaded to GitHub or shown on a screen. Chapter 4 shows the safe way to store keys in Colab. If a key has ever been pasted into a shared file, delete it on the provider's website and create a new one.</p></div>
+
+ <h2>Suggested pace</h2>
+ <table>
+  <tr><th>Weeks</th><th>Parts</th><th>Focus</th></tr>
+  <tr><td>1 to 4</td><td>Parts 1 to 4</td><td>Foundations, LLM APIs, prompt engineering, open-source models</td></tr>
+  <tr><td>5 to 8</td><td>Parts 5 and 6</td><td>Embeddings, vector databases, RAG, LangChain, function calling</td></tr>
+  <tr><td>9 to 12</td><td>Parts 7 and 8</td><td>Agents with LangGraph, multi-agent systems, no-code agents, production and responsible AI</td></tr>
+  <tr><td>Throughout</td><td>Part 9</td><td>Industry playbooks and projects</td></tr>
+  <tr><td>10 to 13</td><td>Part 10</td><td>Capstone projects</td></tr>
+ </table>
+</section>
+
+<section class="chapter" id="contents">
+ <h1>Contents</h1>
+ <div class="toc">
+  <div class="p"><b>Part 1 · Foundations of Generative AI</b>
+   <a href="#ch1"><span>1</span>From AI to Agentic AI: the family tree</a>
+   <a href="#ch2"><span>2</span>How a large language model works</a>
+   <a href="#ch3"><span>3</span>The model landscape and the GenAI stack</a>
+   <a href="#ch4"><span>4</span>Your workbench: Colab, Python and API keys</a></div>
+  <div class="p"><b>Part 2 · Talking to LLMs through APIs</b>
+   <a href="#ch5"><span>5</span>The API blueprint: OpenAI and Gemini side by side</a>
+   <a href="#ch6"><span>6</span>The dials: temperature, top_p, max tokens and more</a>
+   <a href="#ch7"><span>7</span>Structured output: getting JSON you can trust</a>
+   <a href="#ch8"><span>8</span>Tokens, cost, limits and errors</a>
+   <a href="#ch9"><span>9</span>Mini-project: the earnings-call analyst</a></div>
+  <div class="p"><b>Part 3 · Prompt engineering</b>
+   <a href="#ch10"><span>10</span>Prompt patterns that work</a>
+   <a href="#ch11"><span>11</span>Conversations, memory, templates and testing</a>
+   <a href="#ch12"><span>12</span>Project: the conversational AI tutor</a></div>
+  <div class="p"><b>Part 4 · Open-source models with Hugging Face</b>
+   <a href="#ch13"><span>13</span>Hugging Face and pipelines</a>
+   <a href="#ch14"><span>14</span>Speech, audio and content moderation</a>
+   <a href="#ch15"><span>15</span>Mini-projects: product categoriser and safe travel bot</a></div>
+  <div class="p"><b>Coming in the next editions of this build</b>
+   <a><span>5</span>Part 5 · Embeddings, vector databases and RAG</a>
+   <a><span>6</span>Part 6 · LangChain and function calling</a>
+   <a><span>7</span>Part 7 · Agentic AI: LangGraph, AutoGen, no-code agents</a>
+   <a><span>8</span>Part 8 · Production, evaluation and responsible AI</a>
+   <a><span>9</span>Part 9 · Industry playbooks (nine industries)</a>
+   <a><span>10</span>Part 10 · Capstone projects</a></div>
+ </div>
+</section>

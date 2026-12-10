@@ -1,0 +1,212 @@
+<!-- ===================== CHAPTER 11 ===================== -->
+<section class="chapter" id="ch11">
+ <div class="ch-no">Chapter 11</div>
+ <h1>Conversations, memory, templates and testing</h1>
+ <p class="lead">A single clever prompt is a demo. A product needs conversations that stay affordable, prompts that are reused safely across thousands of inputs, and a way to prove that a prompt change made things better rather than worse.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Build multi-turn chat with three memory strategies and compare their cost.</li>
+  <li>Turn prompts into reusable templates with placeholders.</li>
+  <li>Version prompts and test them against a labelled set, including with an LLM as judge.</li></ul></div>
+
+ <h2>11.1 Three memory strategies</h2>
+ <table>
+  <tr><th>Strategy</th><th>How it works</th><th>Good</th><th>Bad</th></tr>
+  <tr><td>Full buffer</td><td>Re-send every message</td><td>Remembers everything</td><td>Cost and length grow without limit</td></tr>
+  <tr><td>Window</td><td>Keep the system prompt and only the last k turns</td><td>Fixed cost per turn</td><td>Forgets early facts ("my name is Riya")</td></tr>
+  <tr><td>Summary</td><td>Periodically ask the model to summarise older turns into a short note, and keep that note</td><td>Remembers key facts cheaply</td><td>Summaries can drop or distort details</td></tr>
+ </table>
+ <figure>
+  <svg viewBox="0 0 640 210" role="img" aria-label="Input tokens per turn for full buffer, window and summary memory over 20 turns">
+   <g font-family="Inter Tight, Arial" font-size="11">
+   <line x1="50" y1="180" x2="620" y2="180" stroke="#5b6474"/><line x1="50" y1="20" x2="50" y2="180" stroke="#5b6474"/>
+   <text x="10" y="24">8,000</text><text x="10" y="104">4,000</text><text x="30" y="184">0</text>
+   <text x="300" y="200" fill="#5b6474">conversation turn (1 to 20)</text>
+   <polyline fill="none" stroke="#b42318" stroke-width="2.5" points="50,176 80,168 110,160 140,152 170,144 200,136 230,128 260,120 290,112 320,104 350,96 380,88 410,80 440,72 470,64 500,56 530,48 560,40 590,32 620,24"/>
+   <polyline fill="none" stroke="#1d4e89" stroke-width="2.5" points="50,176 80,168 110,160 140,152 170,144 200,144 230,144 260,144 290,144 320,144 350,144 380,144 410,144 440,144 470,144 500,144 530,144 560,144 590,144 620,144"/>
+   <polyline fill="none" stroke="#0f766e" stroke-width="2.5" stroke-dasharray="6 4" points="50,176 80,168 110,160 140,152 170,144 200,150 230,146 260,142 290,138 320,150 350,146 380,142 410,138 440,150 470,146 500,142 530,138 560,150 590,146 620,142"/>
+   <text x="500" y="20" fill="#b42318" font-weight="700">Full buffer</text>
+   <text x="500" y="136" fill="#1d4e89" font-weight="700">Window (last 4 turns)</text>
+   <text x="380" y="168" fill="#0f766e" font-weight="700">Summary every 4 turns</text>
+   </g>
+  </svg>
+  <figcaption><b>Figure 11.1</b> Input tokens per turn, assuming each turn adds about 400 tokens. Full-buffer cost climbs steadily; window and summary memory stay roughly flat. Illustrative numbers; the notebook measures real ones.</figcaption>
+ </figure>
+<pre><span class="k">def</span> windowed(history, k=4):
+    <span class="s">"""Keep the system message plus the last k user/assistant pairs."""</span>
+    system = [m <span class="k">for</span> m <span class="k">in</span> history <span class="k">if</span> m[<span class="s">"role"</span>] == <span class="s">"system"</span>]
+    rest = [m <span class="k">for</span> m <span class="k">in</span> history <span class="k">if</span> m[<span class="s">"role"</span>] != <span class="s">"system"</span>]
+    <span class="k">return</span> system + rest[-2 * k:]
+
+<span class="k">def</span> summarise_old_turns(history, keep_last=4):
+    <span class="s">"""Replace older turns with a short summary written by the model."""</span>
+    system, rest = history[0], history[1:]
+    <span class="k">if</span> len(rest) &lt;= 2 * keep_last:
+        <span class="k">return</span> history
+    old, recent = rest[:-2 * keep_last], rest[-2 * keep_last:]
+    old_text = <span class="s">"\n"</span>.join(f<span class="s">"{m['role']}: {m['content']}"</span> <span class="k">for</span> m <span class="k">in</span> old)
+    note = ask(<span class="s">"Summarise the key facts about the user and decisions made, in under 80 words:\n"</span> + old_text)
+    <span class="k">return</span> [system, {<span class="s">"role"</span>: <span class="s">"system"</span>, <span class="s">"content"</span>: <span class="s">"Conversation so far: "</span> + note}] + recent</pre>
+ <div class="box tech"><b>Under the hood: long-term memory</b><p>Products such as ChatGPT's memory feature store facts about you between conversations and paste them into future prompts. Technically this is a small database plus retrieval, the same idea as RAG in Part 5. The model itself never changes; only the text it is shown changes.</p></div>
+
+ <h2>11.2 Prompt templates</h2>
+ <p>A template is a prompt with named blanks. Keep templates in one place, fill them with data, and never build prompts by gluing strings together all over your code.</p>
+<pre>TEMPLATES = {
+    <span class="s">"product_description_v1"</span>: (
+        <span class="s">"Write a {tone} product description of about {words} words for {product}. "</span>
+        <span class="s">"Audience: {audience}. Mention: {features}."</span>
+    ),
+    <span class="s">"product_description_v2"</span>: (
+        <span class="s">"Role: You are an e-commerce copywriter for Indian shoppers.\n"</span>
+        <span class="s">"Task: Describe {product} for {audience}.\n"</span>
+        <span class="s">"Format: one headline, then {words} words of body text, then 3 bullet features.\n"</span>
+        <span class="s">"Constraints: {tone} tone; only use these facts: {features}; no prices."</span>
+    ),
+}
+
+prompt = TEMPLATES[<span class="s">"product_description_v2"</span>].format(
+    product=<span class="s">"steel water bottle, 1 litre"</span>, audience=<span class="s">"college students"</span>,
+    words=60, tone=<span class="s">"lively"</span>, features=<span class="s">"keeps cold 24 hours; leak-proof; 5 colours"</span>)</pre>
+ <div class="box warn"><b>Watch out: user text inside templates</b><p>When a template contains text typed by users or copied from documents, that text can contain instructions (Chapter 10.8). Put it between tags such as <code>&lt;review&gt;...&lt;/review&gt;</code> and say in the instructions that it is data.</p></div>
+
+ <h2>11.3 Version and test prompts like code</h2>
+ <figure>
+  <div class="flow">
+   <div class="n b"><b>1 · Test set</b>30 to 100 real inputs with the correct answer (gold labels)</div><span class="ar">→</span>
+   <div class="n b"><b>2 · Run</b>Every prompt version, every provider, same settings</div><span class="ar">→</span>
+   <div class="n t"><b>3 · Score</b>Exact match for labels; rubric or LLM judge for free text</div><span class="ar">→</span>
+   <div class="n t"><b>4 · Read errors</b>Which inputs failed, and in which direction?</div><span class="ar">→</span>
+   <div class="n a"><b>5 · Decide</b>Keep the change only if the score improves and cost is acceptable</div>
+  </div>
+  <figcaption><b>Figure 11.2</b> The prompt testing loop. Name every prompt with a version (v1, v2) and record scores in a table, exactly as you would compare two machine-learning models.</figcaption>
+ </figure>
+<pre>results = []
+<span class="k">for</span> version <span class="k">in</span> [<span class="s">"triage_v1_zero_shot"</span>, <span class="s">"triage_v2_few_shot"</span>]:
+    <span class="k">for</span> provider <span class="k">in</span> [<span class="s">"openai"</span>, <span class="s">"gemini"</span>]:
+        correct = 0
+        <span class="k">for</span> text, gold <span class="k">in</span> zip(tests[<span class="s">"ticket"</span>], tests[<span class="s">"label"</span>]):
+            predicted = classify(text, version, provider)
+            <span class="k">if</span> predicted == gold:
+                correct += 1
+        results.append({<span class="s">"prompt"</span>: version, <span class="s">"provider"</span>: provider,
+                        <span class="s">"accuracy"</span>: correct / len(tests)})
+print(pd.DataFrame(results))</pre>
+ <h3>LLM as judge, for answers without one right label</h3>
+ <p>For summaries, emails or explanations, write a rubric and ask a model to score each answer against it. Keep the judge's job narrow, use temperature 0, and check its scores against your own on 10 to 20 examples before trusting it.</p>
+<pre>RUBRIC = <span class="s">"""Score the ANSWER from 0 to 2 on each criterion:
+1. accurate: every fact matches the SOURCE
+2. complete: covers all three points the user asked for
+3. concise: under 120 words
+Return JSON: {"accurate": n, "complete": n, "concise": n, "comment": "..."}"""</span></pre>
+ <div class="box warn"><b>Watch out: judges have biases</b><p>LLM judges tend to prefer longer answers and answers written in their own style, and may favour their own provider. Use a different provider as judge where possible (Gemini judging OpenAI and the reverse), and spot-check.</p></div>
+ <div class="box discuss"><b>Discuss</b><ul><li>Your new prompt raises accuracy from 86% to 90% but doubles the token cost. How do you decide?</li><li>Which memory strategy would you use for a banking chatbot, and what must it never remember?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Memory: full, window, summary.</li><li>Templates keep prompts consistent and reviewable.</li><li>Version prompts; test on a fixed labelled set.</li><li>Use LLM judges carefully, validated by humans.</li></ul></div>
+</section>
+
+<!-- ===================== CHAPTER 12 ===================== -->
+<section class="chapter" id="ch12">
+ <div class="ch-no">Chapter 12 · Project</div>
+ <h1>The conversational AI tutor</h1>
+ <p class="lead">Build a maths tutor that teaches instead of just giving answers: it asks guiding questions, adapts to mistakes, asks the learner for feedback, and tracks every token and rupee it spends. The same design works for onboarding employees, product training and compliance courses.</p>
+ <div class="goals"><b>What you will build</b><ul>
+  <li>A tutor persona with a carefully designed system prompt and few-shot examples.</li>
+  <li>A multi-turn chat loop with window memory, running on OpenAI or Gemini.</li>
+  <li>A feedback loop that adjusts the tutor's style, and a cost tracker that reports tokens and spend per session.</li></ul></div>
+
+ <h2>12.1 Requirements</h2>
+ <table>
+  <tr><th>Requirement</th><th>How the design meets it</th></tr>
+  <tr><td>Teach, don't tell</td><td>System prompt: Socratic method; never give the final answer before the learner tries twice</td></tr>
+  <tr><td>Indian classroom context</td><td>Examples in rupees, cricket, trains and recipes; class 8 level</td></tr>
+  <tr><td>Stay on topic and safe</td><td>Scope limited to school maths; polite refusal otherwise</td></tr>
+  <tr><td>Learn from feedback</td><td>After every 3 answers the tutor asks "Was that clear? (1 to 5)"; low scores switch to simpler language</td></tr>
+  <tr><td>Know the cost</td><td>Every call's tokens recorded; summary table at the end of each session</td></tr>
+ </table>
+
+ <h2>12.2 Architecture</h2>
+ <figure>
+  <div class="flow">
+   <div class="n"><b>Learner</b>Types an answer or question</div><span class="ar">→</span>
+   <div class="n b"><b>Memory</b>System prompt + style note + last 6 turns</div><span class="ar">→</span>
+   <div class="n t"><b>Model</b>OpenAI or Gemini, temperature 0.4</div><span class="ar">→</span>
+   <div class="n a"><b>Tracker</b>Logs tokens, cost, feedback score</div><span class="ar">→</span>
+   <div class="n"><b>Tutor reply</b>Hint, question or praise</div>
+  </div>
+  <figcaption><b>Figure 12.1</b> One turn of the tutor. The "style note" is a short line in the system prompt that changes when the learner gives low feedback.</figcaption>
+ </figure>
+
+ <h2>12.3 The system prompt</h2>
+<pre>TUTOR_PROMPT = <span class="s">"""You are Guru, a friendly maths tutor for class 8 students in India.
+Method:
+- Never give the final answer until the student has tried at least twice.
+- Ask one guiding question at a time. Keep replies under 70 words.
+- When the student makes a mistake, point to the step, not the person.
+- Use everyday Indian examples: rupees, cricket scores, train timings, recipes.
+Scope: school maths only. For anything else, say you can only help with maths.
+Style note: {style_note}"""</span>
+
+STYLE_NORMAL = <span class="s">"Use normal class 8 language."</span>
+STYLE_SIMPLE = <span class="s">"The student found earlier explanations hard. Use very short sentences and one small example."</span></pre>
+
+ <h2>12.4 One function, two providers</h2>
+ <p>The tutor loop does not care which provider answers. A small function hides the difference, so you can switch with one setting and compare the two directly.</p>
+ <div class="pair">
+  <div><div class="lab">OpenAI branch</div><pre><span class="k">def</span> tutor_reply_openai(system, turns):
+    messages = [{<span class="s">"role"</span>: <span class="s">"system"</span>,
+                 <span class="s">"content"</span>: system}] + turns
+    r = openai_client.chat.completions.create(
+        model=OPENAI_MODEL, messages=messages,
+        temperature=0.4,
+        max_completion_tokens=250)
+    u = r.usage
+    <span class="k">return</span> (r.choices[0].message.content,
+            u.prompt_tokens, u.completion_tokens)</pre></div>
+  <div><div class="lab">Gemini branch</div><pre><span class="k">def</span> tutor_reply_gemini(system, turns):
+    contents = []
+    <span class="k">for</span> t <span class="k">in</span> turns:
+        role = <span class="s">"model"</span> <span class="k">if</span> t[<span class="s">"role"</span>] == <span class="s">"assistant"</span> <span class="k">else</span> <span class="s">"user"</span>
+        contents.append({<span class="s">"role"</span>: role,
+                         <span class="s">"parts"</span>: [{<span class="s">"text"</span>: t[<span class="s">"content"</span>]}]})
+    r = gemini_client.models.generate_content(
+        model=GEMINI_MODEL, contents=contents,
+        config=types.GenerateContentConfig(
+            system_instruction=system, temperature=0.4,
+            max_output_tokens=800))
+    u = r.usage_metadata
+    out = u.candidates_token_count + (u.thoughts_token_count <span class="k">or</span> 0)
+    <span class="k">return</span> r.text, u.prompt_token_count, out</pre></div>
+ </div>
+
+ <h2>12.5 The feedback loop and the cost tracker</h2>
+<pre>usage_log = []          <span class="c"># one dictionary per model call</span>
+style_note = STYLE_NORMAL
+
+<span class="k">def</span> record(provider, model, tokens_in, tokens_out, feedback=<span class="k">None</span>):
+    usage_log.append({<span class="s">"provider"</span>: provider, <span class="s">"tokens_in"</span>: tokens_in, <span class="s">"tokens_out"</span>: tokens_out,
+                      <span class="s">"cost_usd"</span>: cost_usd(model, tokens_in, tokens_out), <span class="s">"feedback"</span>: feedback})
+
+<span class="k">def</span> update_style(score):
+    <span class="s">"""Feedback 1-2 switches to simple style; 4-5 switches back."""</span>
+    <span class="k">global</span> style_note
+    <span class="k">if</span> score &lt;= 2:
+        style_note = STYLE_SIMPLE
+    <span class="k">elif</span> score &gt;= 4:
+        style_note = STYLE_NORMAL
+
+<span class="c"># at the end of a session</span>
+log = pd.DataFrame(usage_log)
+print(log.groupby(<span class="s">"provider"</span>)[[<span class="s">"tokens_in"</span>, <span class="s">"tokens_out"</span>, <span class="s">"cost_usd"</span>]].sum())</pre>
+ <div class="box simple"><b>In simple words</b><p><code>global</code> lets a function change a variable defined outside it. Here it lets <code>update_style</code> change the style note that every later turn uses. It is the simplest possible "learning" loop: the model does not change, but the instructions it receives do.</p></div>
+
+ <h2>12.6 Simulated learners</h2>
+ <p>Typing 20 turns by hand to test every change is slow. The notebook includes a "simulated student": a second model call playing a class 8 student who makes typical mistakes. Running the tutor against it for 8 turns gives a repeatable test you can score with a rubric (Chapter 11).</p>
+ <div class="box tech"><b>Under the hood</b><p>Using one model to simulate users of another is a standard testing technique for chatbots. It is also your first taste of a multi-agent system (Part 7): two model "personas" talking to each other, with your code as the referee.</p></div>
+
+ <h2>12.7 Deliverables</h2>
+ <ul>
+  <li>A working tutor that runs on either provider, with window memory of 6 turns.</li>
+  <li>Two transcripts against the simulated student: one where it struggles, one where it does well, showing the style switch.</li>
+  <li>A rubric score (1 to 5) for "did not give the answer too early", "used Indian examples", "stayed under 70 words".</li>
+  <li>A cost table per provider, and the projected monthly cost for 2,000 students using it for 15 turns a day.</li>
+ </ul>
+ <div class="box discuss"><b>Discuss</b><ul><li>Should an AI tutor ever give the answer directly? When would refusing be bad teaching?</li><li>What data about students should this system log, and what should it never store?</li></ul></div>
+</section>

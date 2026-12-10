@@ -1,0 +1,21 @@
+ticket_id,ticket_text,gold_category,gold_sentiment,gold_urgency
+T01,"I was charged twice for order 55120. Please refund the extra Rs 1,499 today.",billing,negative,4
+T02,Package shows delivered but I never received it. Building guard has nothing.,delivery,negative,5
+T03,The mixer grinder jar leaks from the bottom after one week of use.,product,negative,3
+T04,How do I change the phone number linked to my account?,account,neutral,2
+T05,"Loved the quick delivery, the saree is even prettier in person!",other,positive,1
+T06,Refund for the returned shoes still not credited after 12 days.,billing,negative,4
+T07,Delivery partner was very polite and called before arriving. Thanks.,delivery,positive,1
+T08,My account got locked after entering the OTP wrong. Need access urgently for a sale.,account,negative,4
+T09,"The phone case colour is slightly different from the photo, but it's okay.",product,neutral,2
+T10,Order delayed by 6 days and no update. This is my third complaint.,delivery,negative,5
+T11,Can I get a GST invoice for my business purchase?,billing,neutral,2
+T12,Someone placed an order from my account that I did not make!,account,negative,5
+T13,Headphones stopped working on the left side within the warranty period.,product,negative,3
+T14,Is cash on delivery available for pin code 452001?,delivery,neutral,1
+T15,EMI was deducted but the order shows payment failed.,billing,negative,4
+T16,"Great value for money, the kurta fits perfectly.",other,positive,1
+T17,The courier asked for extra money at the door. Is that allowed?,delivery,negative,4
+T18,I want to delete my account and all my data.,account,neutral,3
+T19,The pressure cooker whistle is missing from the box.,product,negative,3
+T20,Coupon SAVE200 was not applied at checkout even though cart was above Rs 999.,billing,negative,3

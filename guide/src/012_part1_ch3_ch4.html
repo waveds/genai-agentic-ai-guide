@@ -1,0 +1,208 @@
+<!-- ===================== CHAPTER 3 ===================== -->
+<section class="chapter" id="ch3">
+ <div class="ch-no">Chapter 3</div>
+ <h1>The model landscape and the GenAI stack</h1>
+ <p class="lead">There are dozens of model families and hundreds of tools. This chapter gives you a map: who makes the models, open versus closed, what "multimodal" and "reasoning" models are, and how a real GenAI application is assembled from layers.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Name the main model families and the companies behind them.</li>
+  <li>Choose between an open-weight and a closed model for a business case, with reasons.</li>
+  <li>Draw the GenAI technology stack and place every tool in this guide on it.</li></ul></div>
+
+ <h2>3.1 Who makes the models</h2>
+ <table>
+  <tr><th>Company (country)</th><th>Model families</th><th>Access</th><th>Known for</th></tr>
+  <tr><td>OpenAI (US)</td><td>GPT-4o, GPT-4.1, o-series, GPT-5</td><td>Closed (API, ChatGPT)</td><td>Largest user base; reasoning models; broad tooling</td></tr>
+  <tr><td>Google DeepMind (UK/US)</td><td>Gemini; Gemma (open)</td><td>Closed and open</td><td>Multimodal from the start; very long context; generous free tier</td></tr>
+  <tr><td>Anthropic (US)</td><td>Claude (Haiku, Sonnet, Opus)</td><td>Closed</td><td>Coding and agentic work; safety research; Model Context Protocol</td></tr>
+  <tr><td>Meta (US)</td><td>Llama</td><td>Open weights</td><td>The most widely used open model family</td></tr>
+  <tr><td>Mistral AI (France)</td><td>Mistral, Mixtral</td><td>Open and closed</td><td>Efficient European models</td></tr>
+  <tr><td>DeepSeek (China)</td><td>DeepSeek-V3, R1</td><td>Open weights</td><td>Low-cost training; open reasoning model (Jan 2025)</td></tr>
+  <tr><td>Alibaba (China)</td><td>Qwen</td><td>Mostly open</td><td>Strong multilingual open models</td></tr>
+  <tr><td>Microsoft (US)</td><td>Phi</td><td>Open</td><td>Small models that run on a laptop</td></tr>
+  <tr><td>Sarvam AI, Krutrim (India)</td><td>Indic-language models</td><td>Mixed</td><td>Indian languages; part of India's sovereign-AI push</td></tr>
+ </table>
+ <div class="box fact"><b>Fact file: the IndiaAI Mission</b><p>In March 2024 the Government of India approved the IndiaAI Mission with an outlay of about ₹10,372 crore over five years, including shared GPU computing capacity and support for building Indian foundation models.</p></div>
+
+ <h2>3.2 Open versus closed</h2>
+ <div class="pair">
+  <div class="box tech" style="margin:0"><b>Closed models (via API)</b><ul>
+   <li>Usually the most capable</li><li>Nothing to install; pay per token</li><li>Data goes to the provider (enterprise terms limit its use)</li><li>The provider can change or retire a model</li></ul></div>
+  <div class="box simple" style="margin:0"><b>Open-weight models (download and run)</b><ul>
+   <li>Run on your own servers or laptop (Ollama, Part 8)</li><li>Data never leaves your network</li><li>Free to fine-tune and customise</li><li>You pay for hardware and engineering time</li></ul></div>
+ </div>
+ <div class="box simple"><b>In simple words</b><p>A closed model is like hiring a top consultant by the hour: brilliant, easy to start, but they keep their methods and you pay every time. An open model is like hiring an employee: more setup and salary, but they work only for you, inside your building.</p></div>
+ <div class="box warn"><b>Watch out: "open weights" is not always "open source"</b><p>Many open models publish their weights but not their training data, and some licences restrict commercial use above a certain number of users. Always read the licence on the model card before using an open model in a company product.</p></div>
+
+ <h2>3.3 Beyond text: multimodal models</h2>
+ <table>
+  <tr><th>Capability</th><th>Examples</th><th>Business use</th></tr>
+  <tr><td>Image understanding</td><td>GPT-4o, Gemini, Claude</td><td>Read invoices, charts, damage photos, screenshots</td></tr>
+  <tr><td>Image generation</td><td>DALL·E, Imagen, Midjourney, Stable Diffusion</td><td>Ad creatives, product mock-ups, catalogue images</td></tr>
+  <tr><td>Speech to text</td><td>Whisper (OpenAI, 2022), Gemini audio input</td><td>Call-centre transcription and analytics</td></tr>
+  <tr><td>Text to speech</td><td>OpenAI TTS, Gemini TTS, open models</td><td>Voice bots, accessibility, regional-language audio</td></tr>
+  <tr><td>Video</td><td>Sora (OpenAI), Veo (Google)</td><td>Training and marketing videos</td></tr>
+ </table>
+
+ <h2>3.4 Reasoning models</h2>
+ <p>In September 2024 OpenAI released o1, the first widely available model trained to "think" at length before answering. DeepSeek released an open reasoning model, R1, in January 2025, and Google, Anthropic and others followed with "thinking" modes. These models write a long internal chain of reasoning (often hidden), then answer.</p>
+ <table>
+  <tr><th></th><th>Standard chat model</th><th>Reasoning model</th></tr>
+  <tr><td>Best for</td><td>Extraction, summaries, chat, classification</td><td>Maths, multi-step logic, planning, hard coding problems</td></tr>
+  <tr><td>Speed and cost</td><td>Fast and cheap</td><td>Slower; pays for reasoning tokens</td></tr>
+  <tr><td>Control</td><td>Temperature and other dials</td><td>Usually a "reasoning effort" or "thinking budget" setting</td></tr>
+ </table>
+ <div class="box tech"><b>Under the hood: test-time compute</b><p>Older models got smarter mainly by being trained on more data with more computing power. Reasoning models add a second lever: spending more computation at answer time ("test-time compute"). The model generates and checks intermediate steps, which raises accuracy on hard problems. Gemini 2.5 Flash, used in this guide's notebooks, thinks by default; the notebooks show how to turn thinking down for cheap, simple tasks.</p></div>
+
+ <h2>3.5 From chatbots to agents</h2>
+ <figure>
+  <div class="flow">
+   <div class="n"><b>Level 1 · Chatbot</b>Answers questions in one turn</div><span class="ar">→</span>
+   <div class="n b"><b>Level 2 · Copilot</b>Drafts work inside your tools; you approve each step</div><span class="ar">→</span>
+   <div class="n t"><b>Level 3 · Workflow</b>Fixed multi-step pipeline with LLM steps</div><span class="ar">→</span>
+   <div class="n a"><b>Level 4 · Agent</b>Plans its own steps, uses tools, retries</div><span class="ar">→</span>
+   <div class="n"><b>Level 5 · Multi-agent</b>Several specialised agents collaborate</div>
+  </div>
+  <figcaption><b>Figure 3.1</b> Levels of autonomy. More autonomy means more value per task and more risk; most companies in 2026 run levels 2 and 3 in production and pilot levels 4 and 5 (Part 7).</figcaption>
+ </figure>
+
+ <h2>3.6 The GenAI technology stack</h2>
+ <figure>
+  <svg viewBox="0 0 640 330" role="img" aria-label="Six-layer GenAI stack from hardware to applications">
+   <g font-family="Inter Tight, Arial">
+   <rect x="10" y="10" width="620" height="44" rx="5" fill="#a15c07"/><text x="22" y="37" font-size="13" font-weight="700" fill="#fff">6 · Applications</text><text x="190" y="37" font-size="11" fill="#fff">Support bots, copilots, analytics assistants, agents (your projects)</text>
+   <rect x="10" y="62" width="620" height="44" rx="5" fill="#fcf1df"/><text x="22" y="89" font-size="13" font-weight="700" fill="#a15c07">5 · Evaluation and ops</text><text x="190" y="89" font-size="11" fill="#1b2130">LangSmith, guardrails, monitoring, cost tracking, Streamlit deployment</text>
+   <rect x="10" y="114" width="620" height="44" rx="5" fill="#e3f3f1"/><text x="22" y="141" font-size="13" font-weight="700" fill="#0f766e">4 · Orchestration</text><text x="190" y="141" font-size="11" fill="#1b2130">LangChain, LangGraph, AutoGen, Make.com, function calling, MCP</text>
+   <rect x="10" y="166" width="620" height="44" rx="5" fill="#e3f3f1"/><text x="22" y="193" font-size="13" font-weight="700" fill="#0f766e">3 · Data and retrieval</text><text x="190" y="193" font-size="11" fill="#1b2130">Embeddings, vector databases (FAISS, Chroma, Pinecone), document loaders</text>
+   <rect x="10" y="218" width="620" height="44" rx="5" fill="#e6eef8"/><text x="22" y="245" font-size="13" font-weight="700" fill="#1d4e89">2 · Models</text><text x="190" y="245" font-size="11" fill="#1b2130">OpenAI, Gemini, Claude (API) · Llama, Mistral, Qwen via Hugging Face or Ollama</text>
+   <rect x="10" y="270" width="620" height="44" rx="5" fill="#d7e2f1"/><text x="22" y="297" font-size="13" font-weight="700" fill="#1d4e89">1 · Compute</text><text x="190" y="297" font-size="11" fill="#1b2130">GPUs and TPUs in the cloud (AWS, Azure, Google Cloud), Colab, laptops</text>
+   </g>
+  </svg>
+  <figcaption><b>Figure 3.2</b> The GenAI stack. This guide works mostly in layers 2 to 6; Part 9 shows which layers each industry leans on.</figcaption>
+ </figure>
+
+ <h2>3.7 How companies choose a model</h2>
+ <table>
+  <tr><th>Question</th><th>Why it matters</th></tr>
+  <tr><td>How good is it on <em>our</em> task?</td><td>Public benchmarks rarely match your data. Build a test set of 30 to 100 real examples (Chapter 11).</td></tr>
+  <tr><td>What does 1,000 requests cost?</td><td>Prices differ by 10 to 50 times between small and large models (Chapter 8).</td></tr>
+  <tr><td>How fast is it?</td><td>A chat user waits; a nightly batch job does not.</td></tr>
+  <tr><td>Where does our data go?</td><td>Banks, hospitals and governments often need data to stay in a country or on their own servers.</td></tr>
+  <tr><td>How long are our inputs?</td><td>Long contracts need a large context window, or RAG.</td></tr>
+ </table>
+ <div class="box tech"><b>Under the hood: routing</b><p>Many production systems use more than one model. A small, cheap model handles easy requests (greetings, simple FAQs) and a router sends only hard ones to a large model. GPT-5 (August 2025) does a version of this internally, choosing between a fast mode and a deeper reasoning mode.</p></div>
+ <div class="box discuss"><b>Discuss</b><ul>
+  <li>A bank wants an assistant that summarises loan applications containing customer financial data. Open or closed model? List three questions you would ask before deciding.</li>
+  <li>Why might a company deliberately use an older, cheaper model even when a newer one scores higher on benchmarks?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Closed = convenience and top quality; open = control and privacy.</li><li>Multimodal models read and produce images, audio and video.</li><li>Reasoning models trade speed and cost for accuracy on hard tasks.</li><li>The stack: compute, models, data, orchestration, ops, applications.</li></ul></div>
+</section>
+
+<!-- ===================== CHAPTER 4 ===================== -->
+<section class="chapter" id="ch4">
+ <div class="ch-no">Chapter 4</div>
+ <h1>Your workbench: Colab, Python and API keys</h1>
+ <p class="lead">Every notebook in this guide runs in Google Colab, a free browser-based Python environment. This chapter sets up your workbench: getting API keys from OpenAI and Google, storing them safely, and refreshing the Python you will use most.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Create OpenAI and Gemini API keys and store them safely in Colab Secrets.</li>
+  <li>Run the setup cell used by every notebook in the repository.</li>
+  <li>Use the handful of Python patterns that appear in almost every GenAI program.</li></ul></div>
+
+ <h2>4.1 Google Colab in two minutes</h2>
+ <ul>
+  <li>Open any notebook from the repository with its <strong>Open in Colab</strong> link. Colab gives you a free cloud computer with Python already installed.</li>
+  <li><strong>Runtime → Run all</strong> runs every cell from top to bottom. <strong>Runtime → Restart session</strong> clears memory if things get confusing.</li>
+  <li>Lines starting with <code>!</code> or <code>%</code> run commands on the cloud computer, for example <code>%pip install openai</code>.</li>
+  <li>Files you create disappear when the session ends. Save outputs to Google Drive or download them.</li>
+ </ul>
+
+ <h2>4.2 Getting your API keys</h2>
+ <table>
+  <tr><th></th><th>OpenAI</th><th>Google Gemini</th></tr>
+  <tr><td>Where</td><td>platform.openai.com → API keys</td><td>aistudio.google.com → Get API key</td></tr>
+  <tr><td>Cost to start</td><td>Pay-as-you-go; add a small credit (for example $5)</td><td>Free tier with rate limits, no card needed</td></tr>
+  <tr><td>Secret name used in this guide</td><td><code>OPENAI_API_KEY</code></td><td><code>GEMINI_API_KEY</code></td></tr>
+ </table>
+ <p>You can follow the whole guide with only a Gemini key. Every notebook checks which keys you have and skips the cells for a provider you have not set up, with a message explaining why.</p>
+
+ <h2>4.3 Storing keys safely</h2>
+ <figure>
+  <div class="flow">
+   <div class="n b"><b>1</b>Click the key icon in Colab's left sidebar (Secrets)</div><span class="ar">→</span>
+   <div class="n b"><b>2</b>Add a new secret named <code>GEMINI_API_KEY</code> and paste the key as its value</div><span class="ar">→</span>
+   <div class="n b"><b>3</b>Switch on "Notebook access" for the notebook</div><span class="ar">→</span>
+   <div class="n t"><b>4</b>Run the setup cell; it reads the secret without ever printing it</div>
+  </div>
+  <figcaption><b>Figure 4.1</b> Colab Secrets keep your key out of the notebook file, so sharing the notebook never shares the key.</figcaption>
+ </figure>
+ <p>This is the setup cell used at the top of every notebook. Read it line by line: it uses only <code>try</code>/<code>except</code>, functions and <code>if</code> statements.</p>
+<pre><span class="c"># Read a secret from Colab Secrets, or from an environment variable on a laptop.</span>
+<span class="k">import</span> os
+
+<span class="k">def</span> get_secret(name):
+    <span class="k">try</span>:
+        <span class="k">from</span> google.colab <span class="k">import</span> userdata   <span class="c"># only exists inside Colab</span>
+        <span class="k">return</span> userdata.get(name)
+    <span class="k">except</span> Exception:
+        <span class="k">return</span> os.getenv(name)                 <span class="c"># laptop: from a .env file or the system</span>
+
+OPENAI_API_KEY = get_secret(<span class="s">"OPENAI_API_KEY"</span>)
+GEMINI_API_KEY = get_secret(<span class="s">"GEMINI_API_KEY"</span>)
+
+OPENAI_MODEL = <span class="s">"gpt-4.1-mini"</span>        <span class="c"># change in one place for the whole notebook</span>
+GEMINI_MODEL = <span class="s">"gemini-2.5-flash"</span>
+
+OPENAI_READY = OPENAI_API_KEY <span class="k">is not</span> None <span class="k">and</span> OPENAI_API_KEY != <span class="s">""</span>
+GEMINI_READY = GEMINI_API_KEY <span class="k">is not</span> None <span class="k">and</span> GEMINI_API_KEY != <span class="s">""</span>
+
+<span class="k">if</span> OPENAI_READY:
+    <span class="k">from</span> openai <span class="k">import</span> OpenAI
+    openai_client = OpenAI(api_key=OPENAI_API_KEY)
+<span class="k">if</span> GEMINI_READY:
+    <span class="k">from</span> google <span class="k">import</span> genai
+    gemini_client = genai.Client(api_key=GEMINI_API_KEY)
+
+print(<span class="s">"OpenAI ready:"</span>, OPENAI_READY, <span class="s">"| Gemini ready:"</span>, GEMINI_READY)</pre>
+ <div class="box warn"><b>Watch out: four ways keys leak</b><ul>
+  <li>Pasting the key directly into a code cell, then sharing the notebook.</li>
+  <li>Printing the key to "check it works"; outputs are saved inside the notebook.</li>
+  <li>Committing a <code>.env</code> file to GitHub. The repository's <code>.gitignore</code> blocks this.</li>
+  <li>Sending the key in chat or email. Leaked OpenAI keys are found and abused by automated scanners within minutes.</li></ul>
+  <p>If a key leaks: delete it on the provider's site immediately, create a new one, and check your usage page for unexpected charges.</p></div>
+
+ <h2>4.4 The Python you will use most</h2>
+ <p>GenAI code is mostly ordinary Python that builds text, sends it, and reads back structured results. These six patterns cover the large majority of it.</p>
+ <h3>1. f-strings to build prompts</h3>
+<pre>product = <span class="s">"wireless earbuds"</span>
+tone = <span class="s">"friendly"</span>
+prompt = f<span class="s">"Write a {tone} 40-word product description for {product}."</span></pre>
+ <h3>2. Triple-quoted strings for long prompts</h3>
+<pre>SYSTEM_PROMPT = <span class="s">"""You are a support assistant for an online store.
+Answer in under 80 words.
+If you do not know, say so."""</span></pre>
+ <h3>3. Lists of dictionaries: the shape of a conversation</h3>
+<pre>messages = [
+    {<span class="s">"role"</span>: <span class="s">"system"</span>, <span class="s">"content"</span>: SYSTEM_PROMPT},
+    {<span class="s">"role"</span>: <span class="s">"user"</span>,   <span class="s">"content"</span>: <span class="s">"Where is my order?"</span>},
+]
+messages.append({<span class="s">"role"</span>: <span class="s">"assistant"</span>, <span class="s">"content"</span>: <span class="s">"Could you share your order number?"</span>})</pre>
+ <h3>4. JSON: turning model text into a dictionary</h3>
+<pre><span class="k">import</span> json
+reply_text = <span class="s">'{"category": "billing", "urgency": 4}'</span>   <span class="c"># what a model returns: a string</span>
+data = json.loads(reply_text)                          <span class="c"># now a normal dictionary</span>
+print(data[<span class="s">"category"</span>], data[<span class="s">"urgency"</span>])</pre>
+ <h3>5. try / except: models and networks sometimes fail</h3>
+<pre><span class="k">try</span>:
+    data = json.loads(reply_text)
+<span class="k">except</span> json.JSONDecodeError:
+    data = {<span class="s">"category"</span>: <span class="s">"unknown"</span>, <span class="s">"urgency"</span>: <span class="k">None</span>}   <span class="c"># a safe default</span></pre>
+ <h3>6. pandas: run the model over many rows</h3>
+<pre><span class="k">import</span> pandas <span class="k">as</span> pd
+df = pd.read_csv(<span class="s">"reviews.csv"</span>)
+labels = []
+<span class="k">for</span> text <span class="k">in</span> df[<span class="s">"review"</span>]:
+    labels.append(classify(text))          <span class="c"># classify() is a function you write that calls a model</span>
+df[<span class="s">"label"</span>] = labels
+df.to_csv(<span class="s">"reviews_labelled.csv"</span>, index=<span class="k">False</span>)</pre>
+ <div class="box simple"><b>In simple words</b><p>Almost every program in this guide follows the same three steps: build a string (the prompt), send it to a model, and turn the answer back into Python data you can count, filter and save. If you are comfortable with strings, dictionaries and loops, you are ready.</p></div>
+ <div class="box try"><b>Try it · Notebook 00_setup_and_refresher</b><p>Add your key to Colab Secrets, run the setup cell, and complete the six warm-up exercises on strings, dictionaries, JSON and pandas. No API calls are needed for the exercises.</p></div>
+ <div class="recap"><b>Recap</b><ul><li>Colab runs everything in the browser.</li><li>Gemini has a free tier; OpenAI is pay-as-you-go.</li><li>Keys go in Colab Secrets, never in cells.</li><li>Prompts are strings; conversations are lists of dictionaries; answers become dictionaries with json.loads.</li></ul></div>
+</section>

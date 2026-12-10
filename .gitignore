@@ -1,0 +1,22 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Outputs created when running notebooks
+*.mp3
+*.wav
+earnings_call_brief.csv
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

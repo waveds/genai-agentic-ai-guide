@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Complete Guide to Generative AI and Agentic AI with Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Inter+Tight:wght@500;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/*
+VOICE: a calm, complete textbook for working professionals; plain words first, precise terms second.
+IDEA: a printed field manual with numbered chapters, margin boxes and engineering-style figures.
+PICTURE: each chapter carries its own diagram of the mechanism it explains.
+COLOUR and TYPE: white paper, deep ink, one steel blue for structure, teal for practice, amber only for warnings.
+LAYOUT: A4 single column, 165 mm text block, figures full width, every chapter starts on a new page.
+*/
+:root{
+  --paper:#ffffff; --ink:#1b2130; --muted:#5b6474; --rule:#d9dee7; --tint:#f3f6fa;
+  --blue:#1d4e89; --blue-soft:#e6eef8; --teal:#0f766e; --teal-soft:#e3f3f1;
+  --amber:#a15c07; --amber-soft:#fcf1df; --red:#b42318; --red-soft:#fdecea;
+  --f-body:"Literata", Georgia, "Times New Roman", serif;
+  --f-head:"Inter Tight", "Segoe UI", Arial, sans-serif;
+  --f-mono:"JetBrains Mono", Consolas, "Courier New", monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;color:var(--ink);background:var(--paper);font-family:var(--f-body);font-size:10.6pt;line-height:1.58}
+.book{max-width:180mm;margin:0 auto;padding:0 12px}
+@page{size:A4;margin:18mm 19mm 20mm 19mm;
+  @bottom-center{content:counter(page);font-family:"Inter Tight",Arial,sans-serif;font-size:8.5pt;color:#5b6474}
+  @top-right{content:"Generative AI and Agentic AI with Python";font-family:"Inter Tight",Arial,sans-serif;font-size:7.5pt;color:#8a93a3}}
+@page :first{margin:0;@bottom-center{content:none}@top-right{content:none}}
+h1,h2,h3,h4{font-family:var(--f-head);color:var(--ink);line-height:1.15;text-wrap:balance;break-after:avoid}
+h1{font-size:25pt;font-weight:800;margin:0 0 4mm;letter-spacing:-.01em}
+h2{font-size:15pt;font-weight:700;margin:9mm 0 2.5mm;color:var(--blue)}
+h3{font-size:12pt;font-weight:600;margin:6mm 0 2mm}
+h4{font-size:10.5pt;font-weight:600;margin:4mm 0 1.5mm}
+p{margin:0 0 2.6mm;orphans:3;widows:3}
+ul,ol{margin:0 0 3mm;padding-left:6mm} li{margin:0 0 1.2mm}
+a{color:var(--blue);text-decoration:none}
+strong{font-weight:600}
+code{font-family:var(--f-mono);font-size:8.8pt;background:var(--tint);padding:.2mm 1mm;border-radius:2px}
+pre{font-family:var(--f-mono);font-size:8.2pt;line-height:1.45;background:#f6f8fb;border:1px solid var(--rule);border-left:3px solid var(--blue);border-radius:3px;padding:3mm 3.5mm;margin:2mm 0 4mm;white-space:pre-wrap;word-break:break-word;break-inside:avoid}
+pre code{background:none;padding:0}
+pre .c{color:#6b7385} pre .k{color:#1d4e89;font-weight:600} pre .s{color:#0f766e}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:3mm;break-inside:avoid;margin:2mm 0 4mm}
+.pair pre{margin:0;font-size:7.6pt}
+.pair .lab{font-family:var(--f-head);font-size:8pt;font-weight:600;color:var(--muted);margin-bottom:1mm;text-transform:none}
+/* chapter opener */
+.chapter{break-before:page}
+.part{break-before:page;min-height:240mm;display:flex;flex-direction:column;justify-content:center;border-left:6px solid var(--blue);padding-left:10mm}
+.part .pn{font-family:var(--f-head);font-weight:600;color:var(--blue);font-size:12pt;margin-bottom:3mm}
+.part h1{font-size:34pt}
+.part p{font-size:12pt;color:var(--muted);max-width:140mm}
+.part ol{font-family:var(--f-head);font-size:11pt;color:var(--ink)}
+.ch-no{font-family:var(--f-head);font-size:10pt;font-weight:600;color:var(--blue);margin-bottom:1mm}
+.lead{font-size:12pt;line-height:1.55;color:#2a3242;margin-bottom:4mm}
+.goals{background:var(--tint);border-radius:4px;padding:3mm 4mm;margin:3mm 0 5mm;break-inside:avoid}
+.goals b{font-family:var(--f-head);font-size:9pt;color:var(--blue);display:block;margin-bottom:1mm}
+.goals ul{margin:0}
+/* boxes */
+.box{border-radius:4px;padding:3mm 4mm;margin:3mm 0 4mm;break-inside:avoid;border:1px solid var(--rule)}
+.box > b:first-child{display:block;font-family:var(--f-head);font-size:9pt;margin-bottom:1mm}
+.box p:last-child,.box ul:last-child{margin-bottom:0}
+.simple{background:var(--teal-soft);border-color:transparent} .simple > b:first-child{color:var(--teal)}
+.tech{background:var(--blue-soft);border-color:transparent} .tech > b:first-child{color:var(--blue)}
+.warn{background:var(--amber-soft);border-color:transparent} .warn > b:first-child{color:var(--amber)}
+.fact{border-style:dashed} .fact > b:first-child{color:var(--blue)}
+.discuss{border-left:3px solid var(--teal)} .discuss > b:first-child{color:var(--teal)}
+.try{border-left:3px solid var(--blue)} .try > b:first-child{color:var(--blue)}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:9pt;margin:2mm 0 4mm;break-inside:auto}
+th{font-family:var(--f-head);font-weight:600;font-size:8.5pt;text-align:left;background:var(--tint);border-bottom:1.5px solid var(--ink);padding:1.6mm 2mm;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:1.6mm 2mm;vertical-align:top}
+tr{break-inside:avoid}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* figures */
+figure{margin:4mm 0 5mm;break-inside:avoid}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--f-head);font-size:8.3pt;color:var(--muted);margin-top:1.8mm;line-height:1.4}
+figcaption b{color:var(--ink)}
+.flow{display:flex;align-items:stretch;gap:1.5mm;margin:1mm 0}
+.flow .n{flex:1;border:1.2px solid var(--rule);border-radius:4px;padding:2mm;background:#fff;font-size:8.5pt;line-height:1.35}
+.flow .n b{display:block;font-family:var(--f-head);font-size:9pt;margin-bottom:.6mm}
+.flow .n.b{border-color:var(--blue);background:var(--blue-soft)} .flow .n.t{border-color:var(--teal);background:var(--teal-soft)} .flow .n.a{border-color:var(--amber);background:var(--amber-soft)}
+.flow .ar{align-self:center;color:var(--muted);font-family:var(--f-head)}
+.bars{display:grid;grid-template-columns:38mm 1fr 18mm;gap:1.5mm 3mm;align-items:center;font-size:8.6pt;font-family:var(--f-head)}
+.bars .bar{height:4.2mm;background:var(--tint);border-radius:2px;overflow:hidden}
+.bars .bar i{display:block;height:100%;background:var(--blue)}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums}
+.recap{border-top:1.5px solid var(--ink);margin-top:6mm;padding-top:2mm;break-inside:avoid}
+.recap b{font-family:var(--f-head);font-size:9pt}
+.recap ul{columns:2;column-gap:8mm;margin-top:1.5mm}
+.recap li{break-inside:avoid}
+.kw{font-family:var(--f-head);font-size:8.5pt;color:var(--muted)}
+/* cover */
+.cover{height:297mm;width:210mm;margin:0;background:#14243d;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:26mm 22mm;position:relative;overflow:hidden}
+.cover .top{font-family:var(--f-head);font-size:10pt;letter-spacing:.06em;color:#9fb4d3}
+.cover h1{color:#fff;font-size:40pt;line-height:1.05;margin:0 0 6mm}
+.cover .sub{font-size:14pt;color:#d6e0ee;max-width:150mm;line-height:1.45}
+.cover .meta{font-family:var(--f-head);font-size:10pt;color:#9fb4d3}
+.cover svg{position:absolute;right:-35mm;bottom:-30mm;width:160mm;opacity:.55}
+.toc{columns:2;column-gap:10mm;font-family:var(--f-head);font-size:9.5pt}
+.toc .p{break-inside:avoid;margin-bottom:4mm}
+.toc .p > b{display:block;color:var(--blue);margin-bottom:1mm}
+.toc a{color:var(--ink);display:block;padding:.6mm 0;border-bottom:1px dotted var(--rule)}
+.toc a span{color:var(--muted);display:inline-block;width:9mm}
+@media print{.book{max-width:none;padding:0;margin:0}html,body{margin:0;padding:0}}
+@media screen{
+  body{background:#e9edf3}
+  .book{background:#fff;padding:14mm 16mm;margin:10px auto 40px;max-width:210mm;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .cover{width:auto;margin:-14mm -16mm 10mm;height:auto;min-height:250mm}
+  .chapter,.part{border-top:1px solid var(--rule);padding-top:10mm;margin-top:10mm}
+  .part{border-top:0;min-height:auto;padding:12mm 0 12mm 10mm}
+}
+@media screen and (max-width:640px){
+  .book{padding:16px}
+  .cover{margin:-16px -16px 16px;padding:28px 20px}
+  .pair,.toc{grid-template-columns:1fr;columns:1}
+  .flow{flex-direction:column} .flow .ar{transform:rotate(90deg)}
+  .bars{grid-template-columns:28mm 1fr 14mm}
+  table{display:block;overflow-x:auto}
+  .recap ul{columns:1}
+}
+</style>
+</head>
+<body>
+<main class="book">
+<!--CONTENT-->
+</main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+TRIPKART TRAVELS - CUSTOMER POLICY SUMMARY (fictional company, for teaching)
+
+1. Flight cancellations by the airline: full refund to the original payment method within 7 working days, or a free reschedule on the same airline within 30 days. Tripkart convenience fee is also refunded.
+2. Flight cancellations by the customer: airline cancellation charges apply as shown at booking. Tripkart convenience fee of Rs 299 per passenger is not refunded. Refund within 7 working days of the airline approving it.
+3. Hotel cancellations: free cancellation until 48 hours before check-in for "Free Cancellation" rooms. After that, one night's charge applies. Non-refundable rooms cannot be refunded.
+4. Bus tickets: cancellation more than 24 hours before departure costs 10 percent of the fare; within 24 hours, 50 percent; after departure, no refund.
+5. Baggage: rules are set by the airline. Most domestic economy fares allow 15 kg check-in and 7 kg cabin baggage. Tripkart cannot change airline baggage rules.
+6. Name corrections: spelling corrections of up to 3 characters are free for flights booked in the last 24 hours; otherwise the airline's charges apply.
+7. Refund status can be checked under My Trips > Refunds. If a refund is not received after 10 working days, customers should raise a ticket with the booking ID.
+8. Support hours: chat 24x7; phone 8 am to 10 pm IST on 1800-000-0000 (example number).
+9. Tripkart never asks for card PINs, OTPs or passwords on chat or phone.

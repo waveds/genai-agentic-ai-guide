@@ -1,0 +1,31 @@
+review,gold_label
+"Came 50 minutes late, food was cold.",late
+Biryani was ice cold when it arrived.,cold_food
+"Ordered paneer tikka, got chicken tikka. I am vegetarian!",wrong_item
+Rider was rude and threw the packet.,rude_rider
+"Hot, fresh and on time. Best dosa in town.",praise
+App crashed twice while paying.,other
+Waited over an hour for two rotis.,late
+Pizza arrived lukewarm and soggy.,cold_food
+Missing the raita and the dessert I paid for.,wrong_item
+Delivery guy shouted at my mother.,rude_rider
+Packaging was neat and the food tasted homemade.,praise
+Coupon did not work at checkout.,other
+Order showed delivered 30 minutes before it actually came.,late
+"Coffee was cold, ice-cream was melted.",cold_food
+Got someone else's order entirely.,wrong_item
+Rider demanded extra cash for change.,rude_rider
+"Super quick, under 20 minutes, thank you!",praise
+"Restaurant cancelled after 40 minutes, refund pending.",other
+"Late again, third time this week.",late
+Noodles were stuck together and cold.,cold_food
+"Wrong drink, I asked for diet.",wrong_item
+Rider was on a call and ignored me.,rude_rider
+Generous portions and still hot. Will order again.,praise
+Customer care chat never replied.,other
+"Arrived late AND cold, terrible.",late
+Fries were cold but on time.,cold_food
+Half the order missing.,wrong_item
+"Very polite rider, food was great.",praise
+Price on app differs from the bill.,other
+Took 75 minutes for a 2 km distance.,late
