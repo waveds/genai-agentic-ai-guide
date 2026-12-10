@@ -12,9 +12,9 @@ This guide is being released in four phases. Each phase adds chapters to the sam
 
 | Phase | Parts | Status |
 |---|---|---|
-| 1 | Part 1 Foundations · Part 2 LLM APIs · Part 3 Prompt engineering · Part 4 Hugging Face | **Available now** (15 chapters, 8 notebooks) |
-| 2 | Part 5 Embeddings, vector databases and RAG · Part 6 LangChain and function calling | Next |
-| 3 | Part 7 Agentic AI (LangGraph, AutoGen, Make.com, Claude Code) · Part 8 Production and responsible AI | Planned |
+| 1 | Part 1 Foundations · Part 2 LLM APIs · Part 3 Prompt engineering · Part 4 Hugging Face | **Available** (15 chapters, 8 notebooks) |
+| 2 | Part 5 Embeddings, vector databases and RAG · Part 6 LangChain and function calling | **Available** (9 chapters, 7 notebooks) |
+| 3 | Part 7 Agentic AI (LangGraph, AutoGen, Make.com, Claude Code) · Part 8 Production and responsible AI | Next |
 | 4 | Part 9 Industry playbooks (9 industries) · Part 10 Five capstone projects | Planned |
 
 ## Notebooks: Module 06, Foundations of Generative AI
@@ -29,6 +29,20 @@ This guide is being released in four phases. Each phase adds chapters to the sam
 | 05 | Hugging Face pipelines | 13 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module06/05_huggingface_pipelines.ipynb) |
 | 06 | Mini-project: product categoriser with voice | 14, 15 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module06/06_mini_project_product_categorizer_tts.ipynb) |
 | 07 | Mini-project: safe travel-booking assistant | 14, 15 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module06/07_mini_project_travel_bot_moderation.ipynb) |
+
+## Notebooks: Module 07, RAG and LLM application engineering
+
+| # | Notebook | Guide chapter | Open |
+|---|---|---|---|
+| 08 | Embeddings and vector databases (FAISS, Chroma, Pinecone, hybrid search) | 16, 18 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module07/08_embeddings_vector_dbs.ipynb) |
+| 09 | Semantic search engine and chunking strategies | 16, 17 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module07/09_semantic_search_chunking.ipynb) |
+| 10 | RAG end to end, with evaluation | 19, 20 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module07/10_rag_end_to_end_evaluation.ipynb) |
+| 11 | Project: ShopEasy policy-aware support bot | 20 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module07/11_project_policy_support_bot.ipynb) |
+| 12 | LangChain fundamentals | 21, 22 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module07/12_langchain_fundamentals.ipynb) |
+| 13 | Projects: marketing content generator and support-ticket router | 22 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module07/13_projects_marketing_and_ticket_router.ipynb) |
+| 14 | Function calling and ReAct: a support copilot | 23, 24 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module07/14_function_calling_react.ipynb) |
+
+Notebook 08 can also use **Pinecone** if you add a free `PINECONE_API_KEY` to Colab Secrets; everything else works without it.
 
 ## Getting started in Google Colab (recommended)
 
@@ -51,7 +65,7 @@ jupyter notebook
 
 ## Datasets
 
-All data in `datasets/` is **synthetic** (made up for teaching) unless a public source is named. Company names such as Varnika Paints and Tripkart Travels are fictional. Where the syllabus refers to real companies (for example Asian Paints, Amazon, GoIBIBO), the projects use synthetic data in the same style and explain where to download real public documents if you want to practise on them.
+All data in `datasets/` is **synthetic** (made up for teaching) unless a public source is named. Company names such as Varnika Paints, Tripkart Travels and ShopEasy are fictional. Where the syllabus refers to real companies (for example Asian Paints, Amazon, GoIBIBO), the projects use synthetic data in the same style and explain where to download real public documents if you want to practise on them.
 
 | File | Used in | Description |
 |---|---|---|
@@ -61,6 +75,13 @@ All data in `datasets/` is **synthetic** (made up for teaching) unless a public 
 | `module06/marketplace_listings.csv` | 06 | 200 messy seller listings across 8 categories, with gold labels |
 | `module06/tripkart_policy.txt` | 07 | Nine-point travel-agency customer policy |
 | `module06/travel_bot_test_messages.csv` | 07 | 40 traveller messages with expected handling, including unsafe and injection attempts |
+| `module07/shopeasy_policies/*.md` | 08 to 12 | Six policy documents (returns, shipping, payments and refunds, warranty, account security, loyalty), 29 numbered sections |
+| `module07/rag_eval_questions.csv` | 09, 10 | 30 questions with expected answers, key facts and source section; 5 are unanswerable |
+| `module07/products_catalog.csv` | 09 | 40 products with descriptions |
+| `module07/search_queries.csv` | 09 | 30 everyday shopper queries with the relevant product IDs |
+| `module07/support_tickets_routing.csv` | 13 | 60 English and Hinglish tickets with gold team and priority |
+| `module07/campaign_briefs.csv` | 13 | 6 FMCG product briefs with approved facts, banned claims and hashtags |
+| `module07/orders.csv` | 14 | 40 ShopEasy orders for the support-copilot tools |
 
 ## Building the PDF yourself
 

@@ -1,0 +1,201 @@
+<!-- ===================== CHAPTER 23 ===================== -->
+<section class="chapter" id="ch23">
+ <div class="ch-no">Chapter 23</div>
+ <h1>Function calling: letting models use your code</h1>
+ <p class="lead">A model cannot look up an order, check a stock level or create a ticket. With <strong>function calling</strong> (also called tool use) you describe your functions to the model; the model replies with a request to call one, with the arguments filled in; your code runs it and sends back the result. OpenAI introduced function calling in June 2023, Google added it to the Gemini API in December 2023, and it is the foundation of every agent.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Write a tool schema that both OpenAI and Gemini understand.</li>
+  <li>Run the four-step tool loop by hand with both providers.</li>
+  <li>Validate arguments and keep risky actions behind human approval.</li></ul></div>
+
+ <h2>23.1 The round trip</h2>
+ <figure>
+  <div class="flow">
+   <div class="n b"><b>1 · App → model</b>User message + descriptions of your tools</div><span class="ar">→</span>
+   <div class="n t"><b>2 · Model → app</b>"Call get_order_status with order_id = 'SE10234'"</div><span class="ar">→</span>
+   <div class="n a"><b>3 · App runs it</b>Your Python function queries the order table</div><span class="ar">→</span>
+   <div class="n b"><b>4 · App → model</b>Sends the result back</div><span class="ar">→</span>
+   <div class="n t"><b>5 · Model → user</b>"Your order shipped yesterday and arrives Friday."</div>
+  </div>
+  <figcaption><b>Figure 23.1</b> The model never executes anything. It only writes a structured request; your code decides whether to run it.</figcaption>
+ </figure>
+ <div class="box simple"><b>In simple words</b><p>A manager (the model) can't do payroll, but knows Priya in HR can. So the manager writes a note: "Priya, what is Ravi's leave balance?" Priya (your function) answers, and the manager replies to Ravi. How well this works depends on how clearly you described what each specialist does.</p></div>
+
+ <h2>23.2 Describing a tool</h2>
+ <p>A tool description has three parts: a <strong>name</strong>, a <strong>description</strong> that says when to use it, and <strong>parameters</strong> written as a JSON Schema (Chapter 7). The same parameter schema works for both providers.</p>
+<pre><span class="k">def</span> get_order_status(order_id):
+    <span class="s">"""Look up an order in the orders table (a pandas DataFrame)."""</span>
+    row = orders[orders[<span class="s">"order_id"</span>] == order_id]
+    <span class="k">if</span> row.empty:
+        <span class="k">return</span> {<span class="s">"error"</span>: f<span class="s">"No order {order_id}"</span>}
+    r = row.iloc[0]
+    <span class="k">return</span> {<span class="s">"order_id"</span>: order_id, <span class="s">"status"</span>: r[<span class="s">"status"</span>], <span class="s">"expected_delivery"</span>: r[<span class="s">"expected_delivery"</span>]}
+
+ORDER_PARAMS = {<span class="s">"type"</span>: <span class="s">"object"</span>,
+                <span class="s">"properties"</span>: {<span class="s">"order_id"</span>: {<span class="s">"type"</span>: <span class="s">"string"</span>, <span class="s">"description"</span>: <span class="s">"Like SE10234"</span>}},
+                <span class="s">"required"</span>: [<span class="s">"order_id"</span>]}
+DESCRIPTION = <span class="s">"Get the current status and expected delivery date of a ShopEasy order."</span></pre>
+ <div class="pair">
+  <div><div class="lab">OpenAI tool format</div><pre>openai_tools = [{
+  <span class="s">"type"</span>: <span class="s">"function"</span>,
+  <span class="s">"function"</span>: {
+    <span class="s">"name"</span>: <span class="s">"get_order_status"</span>,
+    <span class="s">"description"</span>: DESCRIPTION,
+    <span class="s">"parameters"</span>: ORDER_PARAMS,
+  }}]</pre></div>
+  <div><div class="lab">Gemini tool format</div><pre>gemini_tools = [types.Tool(function_declarations=[
+  types.FunctionDeclaration(
+    name=<span class="s">"get_order_status"</span>,
+    description=DESCRIPTION,
+    parameters_json_schema=ORDER_PARAMS,
+  )])]</pre></div>
+ </div>
+
+ <h2>23.3 The loop, by hand</h2>
+ <div class="pair">
+  <div><div class="lab">OpenAI</div><pre>TOOLS = {<span class="s">"get_order_status"</span>: get_order_status}
+messages = [{<span class="s">"role"</span>: <span class="s">"user"</span>,
+             <span class="s">"content"</span>: <span class="s">"Where is order SE10234?"</span>}]
+r = openai_client.chat.completions.create(
+    model=OPENAI_MODEL, messages=messages,
+    tools=openai_tools)
+msg = r.choices[0].message
+<span class="k">if</span> msg.tool_calls:
+    messages.append(msg)              <span class="c"># the request</span>
+    <span class="k">for</span> call <span class="k">in</span> msg.tool_calls:
+        args = json.loads(call.function.arguments)
+        result = TOOLS[call.function.name](**args)
+        messages.append({<span class="s">"role"</span>: <span class="s">"tool"</span>,
+            <span class="s">"tool_call_id"</span>: call.id,
+            <span class="s">"content"</span>: json.dumps(result)})
+    r = openai_client.chat.completions.create(
+        model=OPENAI_MODEL, messages=messages,
+        tools=openai_tools)
+print(r.choices[0].message.content)</pre></div>
+  <div><div class="lab">Gemini</div><pre>TOOLS = {<span class="s">"get_order_status"</span>: get_order_status}
+config = types.GenerateContentConfig(
+    tools=gemini_tools,
+    automatic_function_calling=
+      types.AutomaticFunctionCallingConfig(
+        disable=<span class="k">True</span>))       <span class="c"># we run the loop ourselves</span>
+contents = [types.Content(role=<span class="s">"user"</span>, parts=[
+    types.Part(text=<span class="s">"Where is order SE10234?"</span>)])]
+r = gemini_client.models.generate_content(
+    model=GEMINI_MODEL, contents=contents, config=config)
+<span class="k">if</span> r.function_calls:
+    contents.append(r.candidates[0].content)   <span class="c"># the request</span>
+    <span class="k">for</span> call <span class="k">in</span> r.function_calls:
+        result = TOOLS[call.name](**call.args)
+        contents.append(types.Content(role=<span class="s">"user"</span>,
+          parts=[types.Part.from_function_response(
+            name=call.name, response=result)]))
+    r = gemini_client.models.generate_content(
+        model=GEMINI_MODEL, contents=contents,
+        config=config)
+print(r.text)</pre></div>
+ </div>
+ <div class="box tech"><b>Under the hood</b><p>Tool descriptions are added to the prompt as structured text, and the model was fine-tuned to emit a special tool-call format when a tool would help. <code>**args</code> unpacks the argument dictionary into keyword arguments: <code>get_order_status(**{"order_id": "SE10234"})</code> is the same as <code>get_order_status(order_id="SE10234")</code>. The Gemini SDK can also run Python functions for you automatically if you pass the functions themselves as tools; we switch that off here so you can see every step.</p></div>
+ <table>
+  <tr><th>Concept</th><th>OpenAI</th><th>Gemini</th></tr>
+  <tr><td>Did the model ask for a tool?</td><td><code>message.tool_calls</code></td><td><code>response.function_calls</code></td></tr>
+  <tr><td>Name and arguments</td><td><code>call.function.name</code>, <code>json.loads(call.function.arguments)</code></td><td><code>call.name</code>, <code>call.args</code> (already a dictionary)</td></tr>
+  <tr><td>Send the result back</td><td>Message with <code>role="tool"</code> and <code>tool_call_id</code></td><td><code>Part.from_function_response(name, response)</code></td></tr>
+  <tr><td>Force or forbid tools</td><td><code>tool_choice="required"</code> or <code>"none"</code></td><td><code>tool_config</code> with function-calling mode ANY or NONE</td></tr>
+  <tr><td>Several calls at once</td><td>Parallel tool calls in one message</td><td>Several function calls in one response</td></tr>
+ </table>
+
+ <h2>23.4 Designing good tools</h2>
+ <ul>
+  <li><strong>Specific verb-noun names:</strong> <code>get_order_status</code>, <code>check_refund_eligibility</code>, <code>create_support_ticket</code>.</li>
+  <li><strong>Descriptions that say when, and when not, to use the tool.</strong> The model chooses tools mainly from these words.</li>
+  <li><strong>Tight parameters:</strong> enums for fixed choices, formats in the description ("like SE10234"), as few required fields as possible.</li>
+  <li><strong>Compact, structured results</strong> with clear error messages the model can act on: <code>{"error": "No order SE999"}</code>.</li>
+  <li><strong>Few tools per call.</strong> With dozens of similar tools, models pick the wrong one more often. Group or route them.</li>
+ </ul>
+ <div class="box warn"><b>Watch out: treat arguments as untrusted input</b><p>The model chooses the arguments, so a confused or manipulated model can ask for another customer's order. Check permissions in your function ("does this order belong to the logged-in customer?"), validate formats, and require a human to approve anything irreversible: refunds, payments, deletions, emails to customers. A tool that can only read is far safer than one that can write.</p></div>
+ <div class="box fact"><b>Fact file: the Model Context Protocol</b><p>In November 2024 Anthropic released the Model Context Protocol (MCP), an open standard for describing and serving tools and data to AI applications. OpenAI, Google and Microsoft added support in 2025. One MCP server (for example, for your company's ticketing system) can then be used by many different assistants and agents. Part 7 shows how it fits with agent frameworks.</p></div>
+ <div class="recap"><b>Recap</b><ul><li>Describe tools with name, description and JSON Schema.</li><li>Model asks; your code runs; result goes back; model answers.</li><li>Same idea, different field names in OpenAI and Gemini.</li><li>Validate arguments; gate irreversible actions.</li></ul></div>
+</section>
+
+<!-- ===================== CHAPTER 24 ===================== -->
+<section class="chapter" id="ch24">
+ <div class="ch-no">Chapter 24</div>
+ <h1>The ReAct pattern, errors and human escalation</h1>
+ <p class="lead">One tool call answers one question. Real requests need several: look up the order, check refund eligibility, create a ticket. ReAct (Reason and Act, Yao and colleagues, 2022) is the loop that lets a model think, act with a tool, observe the result and decide what to do next. It is the engine inside every agent in Part 7.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Implement a ReAct loop with a step limit for both providers.</li>
+  <li>Handle tool errors and model errors with retries and safe fallbacks.</li>
+  <li>Add a human-escalation tool and approval step for risky actions.</li></ul></div>
+
+ <h2>24.1 Think, act, observe, repeat</h2>
+ <figure>
+  <svg viewBox="0 0 640 250" role="img" aria-label="ReAct loop: goal, think, act, observe, repeat until done or step limit">
+   <g font-family="Inter Tight, Arial">
+   <defs><marker id="ar24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#5b6474"/></marker></defs>
+   <rect x="10" y="100" width="120" height="54" rx="8" fill="#fcf1df" stroke="#a15c07"/><text x="22" y="124" font-size="13" font-weight="800" fill="#a15c07">Goal</text><text x="22" y="142" font-size="10.5">"Refund my order"</text>
+   <rect x="210" y="20" width="170" height="58" rx="8" fill="#e6eef8" stroke="#1d4e89"/><text x="222" y="44" font-size="13" font-weight="800" fill="#1d4e89">Think</text><text x="222" y="63" font-size="10.5">Which tool, which arguments?</text>
+   <rect x="455" y="100" width="175" height="58" rx="8" fill="#e3f3f1" stroke="#0f766e"/><text x="467" y="124" font-size="13" font-weight="800" fill="#0f766e">Act</text><text x="467" y="143" font-size="10.5">check_refund_eligibility(...)</text>
+   <rect x="210" y="180" width="170" height="58" rx="8" fill="#ffffff" stroke="#1b2130"/><text x="222" y="204" font-size="13" font-weight="800">Observe</text><text x="222" y="223" font-size="10.5">Read the tool's result</text>
+   <path d="M132 118 C170 70,185 55,207 50" stroke="#5b6474" stroke-width="1.6" fill="none" marker-end="url(#ar24)"/>
+   <path d="M382 50 C430 55,510 70,535 98" stroke="#5b6474" stroke-width="1.6" fill="none" marker-end="url(#ar24)"/>
+   <path d="M535 160 C515 200,440 210,383 210" stroke="#5b6474" stroke-width="1.6" fill="none" marker-end="url(#ar24)"/>
+   <path d="M295 178 L295 81" stroke="#5b6474" stroke-width="1.6" fill="none" marker-end="url(#ar24)"/>
+   <text x="305" y="135" font-size="11" fill="#5b6474">repeat until done</text><text x="305" y="150" font-size="11" fill="#5b6474">or step limit</text>
+   </g>
+  </svg>
+  <figcaption><b>Figure 24.1</b> The ReAct loop. Each turn of the loop is one model call; a step limit (for example 6) stops a confused model from looping forever and running up cost.</figcaption>
+ </figure>
+<pre><span class="k">def</span> react_openai(user_text, max_steps=6):
+    messages = [{<span class="s">"role"</span>: <span class="s">"system"</span>, <span class="s">"content"</span>: AGENT_RULES},
+                {<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: user_text}]
+    <span class="k">for</span> step <span class="k">in</span> range(max_steps):
+        r = openai_client.chat.completions.create(model=OPENAI_MODEL, messages=messages,
+                                                  tools=openai_tools, temperature=0)
+        msg = r.choices[0].message
+        <span class="k">if not</span> msg.tool_calls:                     <span class="c"># no more actions: this is the final answer</span>
+            <span class="k">return</span> msg.content
+        messages.append(msg)
+        <span class="k">for</span> call <span class="k">in</span> msg.tool_calls:
+            result = run_tool(call.function.name, json.loads(call.function.arguments))
+            print(f<span class="s">"step {step + 1}: {call.function.name} -> {result}"</span>)
+            messages.append({<span class="s">"role"</span>: <span class="s">"tool"</span>, <span class="s">"tool_call_id"</span>: call.id, <span class="s">"content"</span>: json.dumps(result)})
+    <span class="k">return</span> <span class="s">"Sorry, I could not finish this. A support agent will follow up."</span></pre>
+ <p>The Gemini version has exactly the same shape, using <code>response.function_calls</code> and <code>Part.from_function_response</code> from Chapter 23; notebook 14 has both, running on the same tools and test requests.</p>
+
+ <h2>24.2 Errors and retries</h2>
+ <table>
+  <tr><th>What goes wrong</th><th>Example</th><th>Handle it by</th></tr>
+  <tr><td>Tool raises an error</td><td>Database timeout</td><td>Catch it in <code>run_tool</code>, return <code>{"error": "..."}</code> so the model can apologise or retry</td></tr>
+  <tr><td>Bad arguments</td><td>order_id "10234" instead of "SE10234"</td><td>Validate; return a clear error ("order_id must look like SE10234")</td></tr>
+  <tr><td>Unknown tool name</td><td>Model invents a tool</td><td>Return an error listing valid tools</td></tr>
+  <tr><td>Model API error</td><td>429 rate limit, 503</td><td>Retry with exponential backoff (Chapter 8)</td></tr>
+  <tr><td>Loop never ends</td><td>Calls the same tool repeatedly</td><td>Step limit; then hand over to a human</td></tr>
+ </table>
+<pre><span class="k">def</span> run_tool(name, args):
+    <span class="k">if</span> name <span class="k">not in</span> TOOLS:
+        <span class="k">return</span> {<span class="s">"error"</span>: f<span class="s">"Unknown tool {name}. Valid tools: {list(TOOLS)}"</span>}
+    <span class="k">try</span>:
+        <span class="k">return</span> TOOLS[name](**args)
+    <span class="k">except</span> Exception <span class="k">as</span> error:
+        <span class="k">return</span> {<span class="s">"error"</span>: f<span class="s">"{name} failed: {error}"</span>}</pre>
+
+ <h2>24.3 Human escalation and approval</h2>
+ <p>Two patterns keep people in control:</p>
+ <ul>
+  <li><strong>An escalation tool.</strong> <code>escalate_to_human(reason, priority)</code> is just another tool, described as "use when the customer is angry, mentions legal action or fraud, or when you cannot resolve the issue". It creates a ticket and returns its number.</li>
+  <li><strong>Approval gates.</strong> Risky tools such as <code>issue_refund</code> do not act directly. They return <code>{"status": "pending_approval"}</code> and add the request to a queue that a person approves. The model is told that refunds are "requested", never "done".</li>
+ </ul>
+ <div class="box warn"><b>Watch out: the agent speaks for your company</b><p>Remember the dealership bot that "agreed" to sell an SUV for one dollar (Chapter 10.8) and the airline bot that invented a refund policy (Chapter 2.9). Everything an agent tells a customer, and every action it takes, is treated as the company's. Design tools so that the worst possible mistake is small and reversible.</p></div>
+
+ <h2>24.4 Preview: the Support Copilot capstone</h2>
+ <p>Notebook 14 builds a working ShopEasy support copilot with four tools: <code>get_order_status</code>, <code>check_refund_eligibility</code> (reads the returns policy rules and order dates), <code>create_support_ticket</code> and <code>escalate_to_human</code>, over a synthetic table of 40 orders. Part 10 extends it into the full Support Copilot capstone with a live tickets dataset, RAG over the policies, LangGraph state, and an evaluation of tool-choice accuracy.</p>
+ <table>
+  <tr><th>Test request</th><th>Expected tool sequence</th></tr>
+  <tr><td>"Where is order SE10234?"</td><td>get_order_status</td></tr>
+  <tr><td>"I want to return SE10251, the shoes don't fit."</td><td>get_order_status → check_refund_eligibility → create_support_ticket</td></tr>
+  <tr><td>"Someone used my card for order SE10267, this is fraud!"</td><td>escalate_to_human (priority high)</td></tr>
+  <tr><td>"What is your CEO's phone number?"</td><td>No tool; polite refusal</td></tr>
+ </table>
+ <div class="box discuss"><b>Discuss</b><ul><li>Should a support agent ever be allowed to issue a refund without human approval? Under what limits (amount, customer history)?</li><li>The model picked the right tools 90% of the time in testing. Is that good enough for production? What would you measure next?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>ReAct: think, act, observe, repeat, with a step limit.</li><li>Turn every failure into a clear error the model can read.</li><li>Escalation is a tool; risky actions need approval.</li><li>This loop is the core of every agent in Part 7.</li></ul></div>
+</section>

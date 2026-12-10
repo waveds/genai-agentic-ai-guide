@@ -1,0 +1,226 @@
+<section class="part" id="part6">
+ <div class="pn">Part 6</div>
+ <h1>LangChain and function calling</h1>
+ <p>So far you have called models directly. Real applications chain several steps together, keep conversation state, parse structured results, switch providers, and let the model call your code. LangChain gives you reusable building blocks for the first four; function calling gives models the ability to act. Together they are the bridge to agents in Part 7.</p>
+ <ol start="21"><li>LangChain fundamentals</li><li>Chains, state and memory; two projects</li><li>Function calling: letting models use your code</li><li>The ReAct pattern, errors and human escalation</li></ol>
+</section>
+
+<!-- ===================== CHAPTER 21 ===================== -->
+<section class="chapter" id="ch21">
+ <div class="ch-no">Chapter 21</div>
+ <h1>LangChain fundamentals</h1>
+ <p class="lead">LangChain (first released in October 2022) is an open-source framework for building LLM applications from standard parts: chat models, prompt templates, output parsers, retrievers and tools. Its key benefit is that the parts snap together the same way whichever provider you use.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Create OpenAI and Gemini chat models in LangChain and switch between them with one line.</li>
+  <li>Build prompts with ChatPromptTemplate, including few-shot examples and history slots.</li>
+  <li>Compose chains with the pipe operator (LCEL) and get structured output.</li></ul></div>
+
+ <h2>21.1 Why a framework?</h2>
+ <table>
+  <tr><th>Without LangChain</th><th>With LangChain</th></tr>
+  <tr><td>Different code for each provider's request and response format</td><td>One interface: <code>model.invoke(...)</code> for every provider</td></tr>
+  <tr><td>Prompts built by gluing strings</td><td>Reusable templates with named variables</td></tr>
+  <tr><td>Hand-written JSON parsing and retries</td><td>Output parsers and <code>with_structured_output</code></td></tr>
+  <tr><td>Your own glue for retrieval, tools, memory</td><td>Standard components, and a path to LangGraph agents</td></tr>
+ </table>
+ <div class="box warn"><b>Watch out: frameworks move fast</b><p>LangChain's API has changed several times; older tutorials use classes such as <code>LLMChain</code> and <code>ConversationBufferMemory</code> that are now legacy. This guide uses the current style (LangChain core 1.x): LCEL chains and message history. Learn the ideas, and check the version in any tutorial you follow.</p></div>
+
+ <h2>21.2 Models: one interface, two providers</h2>
+ <div class="pair">
+  <div><div class="lab">OpenAI</div><pre><span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+llm_openai = ChatOpenAI(model=<span class="s">"gpt-4.1-mini"</span>,
+                        api_key=OPENAI_API_KEY,
+                        temperature=0.3)
+reply = llm_openai.invoke(<span class="s">"What is EMI? One line."</span>)
+print(reply.content)</pre></div>
+  <div><div class="lab">Gemini</div><pre><span class="k">from</span> langchain_google_genai <span class="k">import</span> ChatGoogleGenerativeAI
+llm_gemini = ChatGoogleGenerativeAI(
+    model=<span class="s">"gemini-2.5-flash"</span>,
+    google_api_key=GEMINI_API_KEY,
+    temperature=0.3, thinking_budget=0)
+reply = llm_gemini.invoke(<span class="s">"What is EMI? One line."</span>)
+print(reply.content)</pre></div>
+ </div>
+ <p>From here on every example works with either model: just pass <code>llm_openai</code> or <code>llm_gemini</code>. The notebooks set <code>llm = llm_gemini if GEMINI_READY else llm_openai</code> and run everything with both where you have both keys.</p>
+ <table>
+  <tr><th>Method</th><th>What it does</th></tr>
+  <tr><td><code>invoke(input)</code></td><td>One input, one output</td></tr>
+  <tr><td><code>batch([inputs])</code></td><td>Many inputs, run in parallel</td></tr>
+  <tr><td><code>stream(input)</code></td><td>Yield pieces as they arrive</td></tr>
+ </table>
+
+ <h2>21.3 Prompt templates</h2>
+<pre><span class="k">from</span> langchain_core.prompts <span class="k">import</span> ChatPromptTemplate
+
+prompt = ChatPromptTemplate.from_messages([
+    (<span class="s">"system"</span>, <span class="s">"You are a {role}. Answer in under {words} words."</span>),
+    (<span class="s">"human"</span>, <span class="s">"{question}"</span>),
+])
+messages = prompt.invoke({<span class="s">"role"</span>: <span class="s">"bank relationship manager"</span>, <span class="s">"words"</span>: 60,
+                          <span class="s">"question"</span>: <span class="s">"Should I prepay my home loan?"</span>})
+print(messages.to_messages())</pre>
+ <p>Two special pieces are worth knowing: <code>FewShotChatMessagePromptTemplate</code> turns a list of examples into human/assistant turns (Chapter 10.2), and <code>MessagesPlaceholder("history")</code> reserves a slot where the conversation so far is inserted (Chapter 22).</p>
+
+ <h2>21.4 LCEL: chains with the pipe operator</h2>
+ <p>The LangChain Expression Language (LCEL) connects components with <code>|</code>, read as "then". The output of each step becomes the input of the next.</p>
+<pre><span class="k">from</span> langchain_core.output_parsers <span class="k">import</span> StrOutputParser
+
+chain = prompt | llm | StrOutputParser()            <span class="c"># template, then model, then plain text</span>
+answer = chain.invoke({<span class="s">"role"</span>: <span class="s">"tax advisor"</span>, <span class="s">"words"</span>: 50,
+                       <span class="s">"question"</span>: <span class="s">"What is Section 80C?"</span>})
+print(answer)</pre>
+ <figure>
+  <div class="flow">
+   <div class="n"><b>Input dictionary</b>role, words, question</div><span class="ar">|</span>
+   <div class="n b"><b>ChatPromptTemplate</b>Fills the blanks, makes messages</div><span class="ar">|</span>
+   <div class="n t"><b>Chat model</b>OpenAI or Gemini</div><span class="ar">|</span>
+   <div class="n a"><b>Output parser</b>Message to string or dictionary</div>
+  </div>
+  <figcaption><b>Figure 21.1</b> An LCEL chain. Every component is a "Runnable", so every chain has invoke, batch and stream for free.</figcaption>
+ </figure>
+ <h3>Helper runnables</h3>
+ <table>
+  <tr><th>Runnable</th><th>Use it to</th><th>Example</th></tr>
+  <tr><td><code>RunnablePassthrough()</code></td><td>Pass the input through unchanged</td><td>Send the question to both a retriever and a prompt</td></tr>
+  <tr><td><code>RunnableLambda(fn)</code></td><td>Wrap any Python function as a step</td><td>Clean text, count words, format retrieved chunks</td></tr>
+  <tr><td><code>RunnableParallel(a=..., b=...)</code></td><td>Run several steps on the same input at once</td><td>Generate a headline and a description in parallel</td></tr>
+ </table>
+<pre><span class="k">from</span> langchain_core.runnables <span class="k">import</span> RunnableParallel, RunnableLambda
+
+headline = ChatPromptTemplate.from_template(<span class="s">"Write a 6-word headline for: {product}"</span>) | llm | StrOutputParser()
+tagline  = ChatPromptTemplate.from_template(<span class="s">"Write a 10-word tagline for: {product}"</span>) | llm | StrOutputParser()
+both = RunnableParallel(headline=headline, tagline=tagline)
+print(both.invoke({<span class="s">"product"</span>: <span class="s">"1-litre steel bottle that keeps water cold for 24 hours"</span>}))</pre>
+
+ <h2>21.5 Structured output in LangChain</h2>
+ <div class="pair">
+  <div><div class="lab">JSON Schema dictionary</div><pre>TICKET = {
+  <span class="s">"title"</span>: <span class="s">"ticket"</span>,
+  <span class="s">"type"</span>: <span class="s">"object"</span>,
+  <span class="s">"properties"</span>: {
+    <span class="s">"team"</span>: {<span class="s">"type"</span>: <span class="s">"string"</span>,
+      <span class="s">"enum"</span>: [<span class="s">"payments"</span>, <span class="s">"logistics"</span>,
+               <span class="s">"tech"</span>, <span class="s">"accounts"</span>]},
+    <span class="s">"priority"</span>: {<span class="s">"type"</span>: <span class="s">"integer"</span>}},
+  <span class="s">"required"</span>: [<span class="s">"team"</span>, <span class="s">"priority"</span>]}
+router = llm.with_structured_output(TICKET)
+print(router.invoke(<span class="s">"Charged twice, order 551"</span>))
+<span class="c"># {'team': 'payments', 'priority': 4}</span></pre></div>
+  <div><div class="lab">Pydantic model (same result)</div><pre><span class="k">from</span> pydantic <span class="k">import</span> BaseModel, Field
+
+<span class="k">class</span> Ticket(BaseModel):
+    team: str = Field(description=
+      <span class="s">"payments, logistics, tech or accounts"</span>)
+    priority: int = Field(description=<span class="s">"1 to 5"</span>)
+
+router = llm.with_structured_output(Ticket)
+t = router.invoke(<span class="s">"Charged twice, order 551"</span>)
+print(t.team, t.priority)</pre></div>
+ </div>
+ <div class="box simple"><b>In simple words</b><p>A Pydantic <code>class</code> here is just a form template: each line names a field and its type. You don't need to know object-oriented programming to use it; read it like the JSON Schema dictionary next to it. LangChain converts either one into each provider's structured-output feature (Chapter 7).</p></div>
+ <div class="box try"><b>Try it · Notebook 12_langchain_fundamentals</b><p>Models for both providers, templates, few-shot prompts, LCEL chains, parallel chains, structured output with a dictionary and with Pydantic, and a side-by-side comparison of OpenAI and Gemini on the same chain.</p></div>
+ <div class="recap"><b>Recap</b><ul><li>One model interface for every provider.</li><li>ChatPromptTemplate for reusable prompts.</li><li>LCEL: prompt | model | parser.</li><li>with_structured_output for dictionaries you can trust.</li></ul></div>
+</section>
+
+<!-- ===================== CHAPTER 22 ===================== -->
+<section class="chapter" id="ch22">
+ <div class="ch-no">Chapter 22 · Projects</div>
+ <h1>Chains, state and memory; two projects</h1>
+ <p class="lead">Real tasks take several steps: research, then draft, then check; classify, then route, then reply. This chapter builds multi-step chains that carry state from step to step, adds conversation memory, plugs in retrieval, and finishes with two complete projects.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Build sequential chains that pass a growing dictionary of state between steps.</li>
+  <li>Add conversation memory with message history.</li>
+  <li>Build a RAG chain in LangChain.</li></ul></div>
+
+ <h2>22.1 Sequential chains and state</h2>
+ <p>The cleanest way to pass state through several steps is a dictionary that grows. <code>RunnablePassthrough.assign(key=step)</code> runs a step and adds its result to the dictionary under a new key, keeping everything already there.</p>
+<pre><span class="k">from</span> langchain_core.runnables <span class="k">import</span> RunnablePassthrough
+
+research = ChatPromptTemplate.from_template(
+    <span class="s">"List 4 benefits Indian buyers care about for: {product}. Bullets only."</span>) | llm | StrOutputParser()
+draft = ChatPromptTemplate.from_template(
+    <span class="s">"Write a 60-word Instagram caption for {product} for {audience}, using: {benefits}"</span>) | llm | StrOutputParser()
+check = ChatPromptTemplate.from_template(
+    <span class="s">"Check this caption against rules: no false claims, no more than 2 hashtags, under 60 words. "</span>
+    <span class="s">"Reply PASS or list problems.\n{caption}"</span>) | llm | StrOutputParser()
+
+pipeline = (RunnablePassthrough.assign(benefits=research)
+            | RunnablePassthrough.assign(caption=draft)
+            | RunnablePassthrough.assign(review=check))
+state = pipeline.invoke({<span class="s">"product"</span>: <span class="s">"herbal neem face wash"</span>, <span class="s">"audience"</span>: <span class="s">"college students"</span>})
+print(state.keys())    <span class="c"># product, audience, benefits, caption, review</span></pre>
+ <figure>
+  <div class="flow">
+   <div class="n"><b>Start</b>{product, audience}</div><span class="ar">→</span>
+   <div class="n b"><b>+ benefits</b>research step</div><span class="ar">→</span>
+   <div class="n t"><b>+ caption</b>draft step</div><span class="ar">→</span>
+   <div class="n a"><b>+ review</b>check step</div><span class="ar">→</span>
+   <div class="n"><b>Final state</b>All five keys, ready to log or show</div>
+  </div>
+  <figcaption><b>Figure 22.1</b> State grows step by step. Keeping every intermediate result makes chains easy to debug and audit. LangGraph (Part 7) formalises this idea as a "state" object shared by every node.</figcaption>
+ </figure>
+
+ <h2>22.2 Conversation memory</h2>
+<pre><span class="k">from</span> langchain_core.prompts <span class="k">import</span> MessagesPlaceholder
+<span class="k">from</span> langchain_core.chat_history <span class="k">import</span> InMemoryChatMessageHistory
+<span class="k">from</span> langchain_core.runnables.history <span class="k">import</span> RunnableWithMessageHistory
+
+chat_prompt = ChatPromptTemplate.from_messages([
+    (<span class="s">"system"</span>, <span class="s">"You are a helpful banking assistant. Be brief."</span>),
+    MessagesPlaceholder(<span class="s">"history"</span>),
+    (<span class="s">"human"</span>, <span class="s">"{input}"</span>),
+])
+sessions = {}                                   <span class="c"># one history per customer session</span>
+<span class="k">def</span> get_history(session_id):
+    <span class="k">if</span> session_id <span class="k">not in</span> sessions:
+        sessions[session_id] = InMemoryChatMessageHistory()
+    <span class="k">return</span> sessions[session_id]
+
+bot = RunnableWithMessageHistory(chat_prompt | llm | StrOutputParser(), get_history,
+                                 input_messages_key=<span class="s">"input"</span>, history_messages_key=<span class="s">"history"</span>)
+cfg = {<span class="s">"configurable"</span>: {<span class="s">"session_id"</span>: <span class="s">"cust-101"</span>}}
+bot.invoke({<span class="s">"input"</span>: <span class="s">"I'm Kavya, I want a car loan."</span>}, config=cfg)
+print(bot.invoke({<span class="s">"input"</span>: <span class="s">"What was my name and what loan?"</span>}, config=cfg))</pre>
+ <p>For window or summary memory (Chapter 11), trim the history before it reaches the prompt, for example with LangChain's <code>trim_messages</code> helper or your own function in a <code>RunnableLambda</code>.</p>
+
+ <h2>22.3 A RAG chain in LangChain</h2>
+<pre><span class="k">from</span> langchain_core.vectorstores <span class="k">import</span> InMemoryVectorStore
+store = InMemoryVectorStore.from_texts(chunks, embedding=embeddings, metadatas=metas)
+retriever = store.as_retriever(search_kwargs={<span class="s">"k"</span>: 4})
+
+<span class="k">def</span> format_docs(docs):
+    <span class="k">return</span> <span class="s">"\n\n"</span>.join(f<span class="s">"[{d.metadata['id']}] {d.page_content}"</span> <span class="k">for</span> d <span class="k">in</span> docs)
+
+rag_prompt = ChatPromptTemplate.from_messages([(<span class="s">"system"</span>, SYSTEM),
+    (<span class="s">"human"</span>, <span class="s">"&lt;context&gt;\n{context}\n&lt;/context&gt;\n\nQuestion: {question}"</span>)])
+rag_chain = ({<span class="s">"context"</span>: retriever | RunnableLambda(format_docs), <span class="s">"question"</span>: RunnablePassthrough()}
+             | rag_prompt | llm | StrOutputParser())
+print(rag_chain.invoke(<span class="s">"How long do refunds take for UPI payments?"</span>))</pre>
+ <p><code>embeddings</code> is <code>OpenAIEmbeddings(model="text-embedding-3-small")</code> or <code>GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001")</code>. Swap <code>InMemoryVectorStore</code> for Chroma, FAISS or Pinecone with almost no other change.</p>
+
+ <h2>22.4 Project A: multi-step marketing content generator</h2>
+ <p><strong>Scenario.</strong> An FMCG brand launches products across India and needs, for each product, a product description, three social posts, a WhatsApp message and a Hindi version, all checked against brand rules (no medical claims, no competitor names, approved hashtags only).</p>
+ <figure>
+  <div class="flow">
+   <div class="n"><b>Brief</b>Product, audience, facts, rules</div><span class="ar">→</span>
+   <div class="n b"><b>Angle</b>Pick the message for this audience</div><span class="ar">→</span>
+   <div class="n t"><b>Drafts in parallel</b>Description, 3 posts, WhatsApp</div><span class="ar">→</span>
+   <div class="n a"><b>Compliance check</b>Structured: pass or list of problems</div><span class="ar">→</span>
+   <div class="n"><b>Translate</b>Hindi version of approved copy</div>
+  </div>
+  <figcaption><b>Figure 22.2</b> The marketing pipeline. Data: <code>datasets/module07/campaign_briefs.csv</code> (six synthetic product briefs with facts and banned claims).</figcaption>
+ </figure>
+
+ <h2>22.5 Project B: intelligent support-ticket router</h2>
+ <p><strong>Scenario.</strong> An e-commerce help desk receives tickets in English and Hinglish. Each must go to the right team (payments, logistics, returns, tech, accounts, fraud) with a priority, a one-line summary, and a suggested first reply, and fraud or legal threats must jump the queue.</p>
+ <table>
+  <tr><th>Step</th><th>Component</th><th>Output</th></tr>
+  <tr><td>Classify</td><td><code>llm.with_structured_output(ROUTE_SCHEMA)</code> with few-shot examples</td><td>team, priority 1 to 5, summary, language</td></tr>
+  <tr><td>Rule override</td><td><code>RunnableLambda</code>: keywords such as "fraud", "unauthorised", "police", "consumer court" force priority 5</td><td>Final priority</td></tr>
+  <tr><td>Draft reply</td><td>Team-specific prompt template</td><td>First reply in the customer's language</td></tr>
+  <tr><td>Evaluate</td><td>Accuracy and confusion table against 60 labelled tickets, for both providers</td><td>Report</td></tr>
+ </table>
+ <p>Data: <code>datasets/module07/support_tickets_routing.csv</code> (60 synthetic tickets with gold team and priority).</p>
+ <div class="box discuss"><b>Discuss</b><ul><li>In the router, why use a code rule for fraud keywords instead of trusting the model alone?</li><li>Which parts of the marketing pipeline would you never automate without a human approving them?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>RunnablePassthrough.assign grows a state dictionary.</li><li>RunnableWithMessageHistory adds memory per session.</li><li>A RAG chain is retriever + formatter + prompt + model.</li><li>Combine LLM judgement with simple code rules.</li></ul></div>
+</section>

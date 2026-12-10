@@ -52,6 +52,36 @@ def build_pdf():
            f"--print-to-pdf={OUT_PDF}", url]
     subprocess.run(cmd, check=True, timeout=300)
     print("Wrote", OUT_PDF)
+    fix_bookmarks()
+
+
+def fix_bookmarks():
+    """Browsers drop the space where a heading wraps onto two lines in PDF bookmarks.
+    If pymupdf is installed, restore the original heading text. Optional: skipped otherwise."""
+    try:
+        import pymupdf
+    except ImportError:
+        return
+    import html as htmllib
+    import re
+    with open(OUT_HTML, encoding="utf-8") as f:
+        page = f.read()
+    originals = {}
+    for raw in re.findall(r"<h[1-4][^>]*>(.*?)</h[1-4]>", page, flags=re.S):
+        text = " ".join(htmllib.unescape(re.sub(r"<[^>]+>", "", raw)).split())
+        originals[re.sub(r"\s", "", text)] = text
+    doc = pymupdf.open(OUT_PDF)
+    toc = doc.get_toc()
+    for entry in toc:
+        key = re.sub(r"\s", "", entry[1])
+        if key in originals:
+            entry[1] = originals[key]
+    doc.set_toc(toc)
+    tmp = OUT_PDF + ".tmp"
+    doc.save(tmp, garbage=3, deflate=True)
+    doc.close()
+    os.replace(tmp, OUT_PDF)
+    print("Fixed", len(toc), "bookmarks")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,266 @@
+<section class="part" id="part5">
+ <div class="pn">Part 5</div>
+ <h1>Embeddings, vector databases and RAG</h1>
+ <p>A model only knows what it read during training. It has never seen your company's policies, contracts or tickets, and its knowledge stops at a cutoff date. Retrieval-Augmented Generation (RAG) fixes this: find the right passages first, then let the model answer from them, with citations. RAG is the most widely deployed GenAI pattern in business, and this part builds it from the ground up.</p>
+ <ol start="16"><li>Embeddings: turning meaning into numbers</li><li>Chunking: how you cut decides what you find</li><li>Vector databases: FAISS, Chroma and Pinecone</li><li>RAG end to end</li><li>Evaluating RAG, and the policy-aware support bot</li></ol>
+</section>
+
+<!-- ===================== CHAPTER 16 ===================== -->
+<section class="chapter" id="ch16">
+ <div class="ch-no">Chapter 16</div>
+ <h1>Embeddings: turning meaning into numbers</h1>
+ <p class="lead">Chapter 2 introduced embeddings inside a language model. This chapter uses them directly: turning whole sentences and documents into vectors so that a computer can find text by meaning rather than by matching words.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Create embeddings with OpenAI, Gemini and a free local model.</li>
+  <li>Compute cosine similarity with NumPy and explain what the number means.</li>
+  <li>Choose an embedding model using dimensions, language, cost and privacy.</li></ul></div>
+
+ <h2>16.1 Why keyword search is not enough</h2>
+ <p>A customer types "my parcel never came". The help article is titled "Missing deliveries". The two share no important word, so keyword search fails. An embedding model places both sentences close together because they mean the same thing.</p>
+ <div class="box simple"><b>In simple words</b><p>GPS turns a place into two numbers, and nearby places get nearby numbers. An embedding model turns a sentence into hundreds of numbers, and sentences with similar meanings get nearby numbers. Searching by meaning becomes "find the closest points on the map".</p></div>
+
+ <h2>16.2 From words to sentences: a short history</h2>
+ <table>
+  <tr><th>When</th><th>Who</th><th>Model</th><th>What changed</th></tr>
+  <tr><td>2013</td><td>Google</td><td>Word2Vec</td><td>One vector per word, learned by predicting neighbouring words. "Bank" gets one vector for river and money.</td></tr>
+  <tr><td>2014</td><td>Stanford</td><td>GloVe</td><td>Word vectors from global word co-occurrence counts.</td></tr>
+  <tr><td>2018</td><td>Google</td><td>BERT</td><td>Contextual: the same word gets different vectors in different sentences.</td></tr>
+  <tr><td>2019</td><td>Reimers and Gurevych</td><td>Sentence-BERT</td><td>Fast, good sentence vectors; the sentence-transformers library.</td></tr>
+  <tr><td>Dec 2022</td><td>OpenAI</td><td>text-embedding-ada-002</td><td>Cheap, general embeddings through an API.</td></tr>
+  <tr><td>Jan 2024</td><td>OpenAI</td><td>text-embedding-3-small / -large</td><td>Better and cheaper; vectors can be shortened.</td></tr>
+  <tr><td>2025</td><td>Google</td><td>gemini-embedding-001</td><td>Multilingual, high-scoring on the MTEB benchmark; adjustable size.</td></tr>
+ </table>
+
+ <h2>16.3 Creating embeddings with three providers</h2>
+ <div class="pair">
+  <div><div class="lab">OpenAI</div><pre>texts = [<span class="s">"my parcel never came"</span>,
+         <span class="s">"Missing deliveries"</span>,
+         <span class="s">"How to change my password"</span>]
+r = openai_client.embeddings.create(
+    model=<span class="s">"text-embedding-3-small"</span>,
+    input=texts)
+vectors = [d.embedding <span class="k">for</span> d <span class="k">in</span> r.data]
+print(len(vectors), len(vectors[0]))   <span class="c"># 3 1536</span></pre></div>
+  <div><div class="lab">Gemini</div><pre>r = gemini_client.models.embed_content(
+    model=<span class="s">"gemini-embedding-001"</span>,
+    contents=texts,
+    config=types.EmbedContentConfig(
+        task_type=<span class="s">"RETRIEVAL_DOCUMENT"</span>,
+        output_dimensionality=768))
+vectors = [e.values <span class="k">for</span> e <span class="k">in</span> r.embeddings]
+print(len(vectors), len(vectors[0]))   <span class="c"># 3 768</span></pre></div>
+ </div>
+ <div class="lab" style="font-family:var(--f-head);font-size:8pt;font-weight:600;color:var(--muted)">Free and local: sentence-transformers (runs in Colab, data never leaves the machine)</div>
+<pre><span class="k">from</span> sentence_transformers <span class="k">import</span> SentenceTransformer
+local_model = SentenceTransformer(<span class="s">"all-MiniLM-L6-v2"</span>)       <span class="c"># about 90 MB, 384 dimensions</span>
+vectors = local_model.encode(texts, normalize_embeddings=<span class="k">True</span>)</pre>
+ <div class="box tech"><b>Under the hood: task types</b><p>Gemini lets you say what an embedding is for: <code>RETRIEVAL_DOCUMENT</code> for the passages you store, <code>RETRIEVAL_QUERY</code> for the user's question, and others such as <code>CLASSIFICATION</code> and <code>CLUSTERING</code>. Questions and answers are phrased differently, so tuning each side slightly improves search. OpenAI's models use one embedding for everything.</p></div>
+
+ <h2>16.4 Cosine similarity with NumPy</h2>
+ <p>Two embeddings are "close" when they point in nearly the same direction. <strong>Cosine similarity</strong> measures that: 1 means the same direction, 0 means unrelated, and negative values mean opposite.</p>
+ <div class="box tech"><b>The formula</b><p style="font-family:var(--f-mono);font-size:9.5pt">cos(A, B) = (A · B) / (‖A‖ × ‖B‖)</p><p>If every vector is first scaled to length 1 ("normalised"), the bottom of the fraction is 1, and cosine similarity is just the dot product. That is why search code normalises once and then uses fast matrix multiplication.</p></div>
+<pre><span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="k">def</span> normalise(matrix):
+    matrix = np.array(matrix, dtype=<span class="s">"float32"</span>)
+    lengths = np.linalg.norm(matrix, axis=1, keepdims=<span class="k">True</span>)   <span class="c"># one length per row</span>
+    <span class="k">return</span> matrix / lengths                                    <span class="c"># broadcasting divides each row</span>
+
+V = normalise(vectors)
+similarity = V @ V.T          <span class="c"># every pair at once: a 3 x 3 matrix</span>
+print(np.round(similarity, 2))</pre>
+ <table>
+  <tr><th></th><th class="n">my parcel never came</th><th class="n">Missing deliveries</th><th class="n">Change my password</th></tr>
+  <tr><td>my parcel never came</td><td class="n">1.00</td><td class="n">0.62</td><td class="n">0.08</td></tr>
+  <tr><td>Missing deliveries</td><td class="n">0.62</td><td class="n">1.00</td><td class="n">0.11</td></tr>
+  <tr><td>Change my password</td><td class="n">0.08</td><td class="n">0.11</td><td class="n">1.00</td></tr>
+ </table>
+ <p style="font-size:9pt;color:var(--muted)">Illustrative values. The exact numbers depend on the model; what matters is the order. Each model has its own scale, so never compare similarity scores across models.</p>
+ <div class="box simple"><b>In simple words</b><p><code>V @ V.T</code> is NumPy's matrix multiplication. It computes the dot product of every row with every other row in one step, which is exactly the "how similar is each pair" table. This one line is the heart of every vector search engine.</p></div>
+
+ <h2>16.5 Choosing an embedding model</h2>
+ <table>
+  <tr><th>Model</th><th class="n">Dimensions</th><th>Cost</th><th>Notes</th></tr>
+  <tr><td>OpenAI text-embedding-3-small</td><td class="n">1,536 (can shorten)</td><td>About $0.02 per 1M tokens</td><td>Cheap, strong default</td></tr>
+  <tr><td>OpenAI text-embedding-3-large</td><td class="n">3,072 (can shorten)</td><td>About $0.13 per 1M tokens</td><td>Higher quality</td></tr>
+  <tr><td>Google gemini-embedding-001</td><td class="n">3,072 (768 or 1,536 allowed)</td><td>Free tier; paid tier per token</td><td>Strong multilingual, task types</td></tr>
+  <tr><td>all-MiniLM-L6-v2 (open)</td><td class="n">384</td><td>Free, local</td><td>English, fast, good for learning</td></tr>
+  <tr><td>Multilingual open models (e5, BGE-M3)</td><td class="n">768 to 1,024</td><td>Free, local</td><td>Hindi and other Indian languages</td></tr>
+ </table>
+ <div class="box warn"><b>Watch out: one model per index</b><p>Vectors from different models live on different "maps" and cannot be compared. Questions and documents must be embedded with the same model. If you switch models, you must re-embed every document.</p></div>
+ <div class="box fact"><b>Fact file: storage adds up</b><p>One million passages × 1,536 numbers × 4 bytes ≈ 6 GB of vectors. Shorter vectors (768 or 512) cut storage and search time with a small loss in quality, which is why both OpenAI and Gemini let you choose the size.</p></div>
+ <div class="box discuss"><b>Discuss</b><ul><li>Your customers write in Hinglish. How would you test whether an English-only embedding model is good enough?</li><li>A bank cannot send customer complaints to an external API. Which embedding options remain?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Embeddings place meaning on a map.</li><li>Cosine similarity = dot product of normalised vectors.</li><li>OpenAI, Gemini and local models all work; never mix them in one index.</li><li>Choose by quality on your data, language, cost and privacy.</li></ul></div>
+</section>
+
+<!-- ===================== CHAPTER 17 ===================== -->
+<section class="chapter" id="ch17">
+ <div class="ch-no">Chapter 17</div>
+ <h1>Chunking: how you cut decides what you find</h1>
+ <p class="lead">You cannot embed a 40-page policy manual as one vector: every topic would blur together. You cannot embed single sentences either: they lose context. Chunking finds the middle ground, and changing only the chunking strategy often moves search quality more than switching embedding models.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Implement fixed-size, recursive, structure-aware and semantic chunking.</li>
+  <li>Choose chunk size and overlap with reasons.</li>
+  <li>Compare strategies with numbers on a labelled question set.</li></ul></div>
+
+ <h2>17.1 The four strategies</h2>
+ <table>
+  <tr><th>Strategy</th><th>How it works</th><th>Good for</th><th>Risk</th></tr>
+  <tr><td><strong>Fixed size</strong></td><td>Every N characters or tokens, with M of overlap</td><td>Quick baseline</td><td>Cuts sentences and tables in half</td></tr>
+  <tr><td><strong>Recursive</strong></td><td>Split by paragraph; if a piece is still too long, by sentence; then by word</td><td>General text; LangChain's default</td><td>Ignores headings and sections</td></tr>
+  <tr><td><strong>Structure-aware</strong></td><td>Split on headings and numbered sections; keep the heading with the text</td><td>Policies, manuals, contracts</td><td>Some sections are very long</td></tr>
+  <tr><td><strong>Semantic</strong></td><td>Start a new chunk where the meaning shifts (similarity between neighbouring sentences drops)</td><td>Transcripts, long unstructured text</td><td>Slower, less predictable</td></tr>
+ </table>
+ <figure>
+  <svg viewBox="0 0 640 150" role="img" aria-label="Fixed-size chunks cut a sentence in half; section chunks keep it whole">
+   <g font-family="Inter Tight, Arial" font-size="11">
+   <text x="10" y="18" font-weight="700" fill="#b42318">Fixed size (40 words): the answer is split across two chunks</text>
+   <rect x="10" y="28" width="300" height="34" rx="4" fill="#e6eef8"/><text x="18" y="50">...returns accepted within 10 days. Refunds reach</text>
+   <rect x="314" y="28" width="316" height="34" rx="4" fill="#fcf1df"/><text x="322" y="50">the original payment method in 5 to 7 working days...</text>
+   <text x="10" y="92" font-weight="700" fill="#0f766e">By section: the heading and the whole rule stay together</text>
+   <rect x="10" y="102" width="620" height="34" rx="4" fill="#e3f3f1"/><text x="18" y="124">2.3 Refund timelines: Refunds reach the original payment method in 5 to 7 working days after pickup...</text>
+   </g>
+  </svg>
+  <figcaption><b>Figure 17.1</b> A question about refund timing needs the second sentence. Fixed-size chunking cut it away from its context; structure-aware chunking kept it whole, with its heading.</figcaption>
+ </figure>
+
+ <h2>17.2 Writing the chunkers</h2>
+<pre><span class="k">def</span> fixed_chunks(text, size=500, overlap=50):
+    <span class="s">"""Cut text into pieces of `size` characters; each starts `overlap` characters before the last ended."""</span>
+    chunks, start = [], 0
+    <span class="k">while</span> start &lt; len(text):
+        chunks.append(text[start:start + size])
+        start = start + size - overlap
+    <span class="k">return</span> chunks
+
+<span class="k">def</span> section_chunks(text):
+    <span class="s">"""Split a Markdown document on '## ' headings, keeping each heading with its text."""</span>
+    chunks, current = [], <span class="s">""</span>
+    <span class="k">for</span> line <span class="k">in</span> text.splitlines():
+        <span class="k">if</span> line.startswith(<span class="s">"## "</span>) <span class="k">and</span> current.strip():
+            chunks.append(current.strip())
+            current = <span class="s">""</span>
+        current += line + <span class="s">"\n"</span>
+    <span class="k">if</span> current.strip():
+        chunks.append(current.strip())
+    <span class="k">return</span> chunks</pre>
+ <p>LangChain provides ready-made splitters, for example <code>RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)</code> and <code>MarkdownHeaderTextSplitter</code>. Writing the simple versions yourself first makes it clear what the library does.</p>
+
+ <h2>17.3 Size and overlap</h2>
+ <table>
+  <tr><th>Chunk size</th><th>Effect</th></tr>
+  <tr><td>Very small (1 to 2 sentences)</td><td>Precise matches, but answers that need two sentences are split; more chunks to store and search</td></tr>
+  <tr><td>Medium (200 to 500 tokens)</td><td>A common, sensible starting point</td></tr>
+  <tr><td>Large (1,000+ tokens)</td><td>Keeps context, but the vector blurs several topics and the prompt fills with irrelevant text</td></tr>
+ </table>
+ <p><strong>Overlap</strong> (10% to 20% of the chunk size) repeats a little text between neighbouring chunks so that a sentence on the boundary appears whole in at least one chunk. It costs extra storage, and does not rescue a table split down the middle: treat tables as their own chunks.</p>
+ <div class="box tech"><b>Under the hood: metadata</b><p>Store more than text with every chunk: document name, section number and heading, page, date or version, and who may see it. Metadata becomes your <strong>citations</strong> ("Returns policy, section 2.3"), your <strong>filters</strong> ("only the 2026 policy") and your <strong>access control</strong> ("managers only"). A cheap trick that often helps: put the document title and section heading at the start of the chunk text before embedding.</p></div>
+
+ <h2>17.4 Compare with numbers, not opinions</h2>
+ <p>The only reliable way to choose a strategy is to measure. For each question in a labelled set, check whether the right section appears in the top k results:</p>
+ <ul>
+  <li><strong>Hit@k</strong> (also called recall@k): the share of questions where the correct chunk is in the top k.</li>
+  <li><strong>MRR</strong> (mean reciprocal rank): the average of 1 divided by the position of the first correct chunk. First place scores 1, second 0.5, third 0.33.</li>
+ </ul>
+ <figure>
+  <div class="bars">
+   <span>Fixed, 30 words</span><div class="bar"><i style="width:56%"></i></div><span class="v">0.56</span>
+   <span>Fixed, 60 words</span><div class="bar"><i style="width:84%"></i></div><span class="v">0.84</span>
+   <span>Fixed, 120 words</span><div class="bar"><i style="width:88%"></i></div><span class="v">0.88</span>
+   <span>By section</span><div class="bar"><i style="width:94%"></i></div><span class="v">0.94</span>
+  </div>
+  <figcaption><b>Figure 17.2</b> Hit@1 for four chunking strategies on a 30-question HR-handbook test, counting a hit only when the chunk still contains the answer's key facts. Small fixed chunks lose answers; section chunks win on structured documents. Your numbers will differ: that is why you measure.</figcaption>
+ </figure>
+ <div class="box try"><b>Try it · Notebook 09_semantic_search_chunking</b><p>Build a semantic product search engine, then chunk a policy library three ways and compare hit@1, hit@3 and MRR for each, with OpenAI, Gemini and local embeddings.</p></div>
+ <div class="box discuss"><b>Discuss</b><ul><li>Your documents are WhatsApp chat exports between agents and customers. Which strategy would you start with, and why?</li><li>Why can a bigger chunk make search <em>worse</em>, even though it contains more information?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Fixed, recursive, structure-aware, semantic.</li><li>Start around 200 to 500 tokens with some overlap.</li><li>Store metadata for citations, filters and access.</li><li>Choose with hit@k and MRR on real questions.</li></ul></div>
+</section>
+
+<!-- ===================== CHAPTER 18 ===================== -->
+<section class="chapter" id="ch18">
+ <div class="ch-no">Chapter 18</div>
+ <h1>Vector databases: FAISS, Chroma and Pinecone</h1>
+ <p class="lead">For a few thousand chunks, NumPy is enough. For millions, with updates, filters and many users, you need a vector database: a system that stores embeddings with their text and metadata and finds the nearest ones in milliseconds.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Explain exact and approximate nearest-neighbour search, and what HNSW does.</li>
+  <li>Store and query the same data in FAISS, Chroma and Pinecone.</li>
+  <li>Add metadata filters and hybrid (keyword plus vector) search.</li></ul></div>
+
+ <h2>18.1 Exact versus approximate search</h2>
+ <p>Comparing a question with every stored vector is called exact or <strong>brute-force</strong> search. It is perfect for small collections and far too slow for hundreds of millions. <strong>Approximate nearest neighbour (ANN)</strong> indexes trade a tiny amount of accuracy for very large speed-ups.</p>
+ <figure>
+  <svg viewBox="0 0 640 250" role="img" aria-label="HNSW: three graph layers with a search path that starts at the sparse top layer and descends">
+   <g font-family="Inter Tight, Arial">
+   <defs><marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#a15c07"/></marker></defs>
+   <text x="8" y="44" font-size="11" fill="#5b6474">Layer 2</text><text x="8" y="124" font-size="11" fill="#5b6474">Layer 1</text><text x="8" y="204" font-size="11" fill="#5b6474">Layer 0</text>
+   <rect x="70" y="15" width="560" height="55" rx="8" fill="#e6eef8"/><rect x="70" y="92" width="560" height="60" rx="8" fill="#e3f3f1"/><rect x="70" y="172" width="560" height="65" rx="8" fill="#f3f6fa"/>
+   <g stroke="#1d4e89" stroke-width="1.3"><line x1="110" y1="42" x2="360" y2="38"/><line x1="360" y1="38" x2="580" y2="46"/></g>
+   <g fill="#1d4e89"><circle cx="110" cy="42" r="6"/><circle cx="360" cy="38" r="6"/><circle cx="580" cy="46" r="6"/></g>
+   <g stroke="#0f766e" stroke-width="1.2"><line x1="110" y1="122" x2="230" y2="110"/><line x1="230" y1="110" x2="360" y2="128"/><line x1="360" y1="128" x2="450" y2="106"/><line x1="450" y1="106" x2="580" y2="132"/></g>
+   <g fill="#0f766e"><circle cx="110" cy="122" r="5"/><circle cx="230" cy="110" r="5"/><circle cx="360" cy="128" r="5"/><circle cx="450" cy="106" r="5"/><circle cx="580" cy="132" r="5"/></g>
+   <g stroke="#c3cad6" stroke-width="1"><line x1="100" y1="200" x2="160" y2="220"/><line x1="160" y1="220" x2="220" y2="195"/><line x1="220" y1="195" x2="290" y2="222"/><line x1="290" y1="222" x2="360" y2="198"/><line x1="360" y1="198" x2="420" y2="224"/><line x1="420" y1="224" x2="470" y2="196"/><line x1="470" y1="196" x2="530" y2="222"/><line x1="530" y1="222" x2="600" y2="200"/></g>
+   <g fill="#8a93a3"><circle cx="100" cy="200" r="4"/><circle cx="160" cy="220" r="4"/><circle cx="220" cy="195" r="4"/><circle cx="290" cy="222" r="4"/><circle cx="360" cy="198" r="4"/><circle cx="420" cy="224" r="4"/><circle cx="530" cy="222" r="4"/><circle cx="600" cy="200" r="4"/></g>
+   <circle cx="470" cy="196" r="7" fill="#b42318"/><text x="480" y="186" font-size="11" fill="#b42318" font-weight="700">closest match</text>
+   <path d="M112 42 L350 39" stroke="#a15c07" stroke-width="2.6" fill="none" marker-end="url(#arh)"/>
+   <path d="M360 46 L360 118" stroke="#a15c07" stroke-width="2.6" fill="none" stroke-dasharray="5 4" marker-end="url(#arh)"/>
+   <path d="M366 126 L443 108" stroke="#a15c07" stroke-width="2.6" fill="none" marker-end="url(#arh)"/>
+   <path d="M452 114 L467 186" stroke="#a15c07" stroke-width="2.6" fill="none" stroke-dasharray="5 4" marker-end="url(#arh)"/>
+   </g>
+  </svg>
+  <figcaption><b>Figure 18.1</b> HNSW (Hierarchical Navigable Small World graphs, Malkov and Yashunin, 2016), the default index in most vector databases. Search starts with long jumps on a sparse top layer, then drops to denser layers for finer steps, like zooming from country to city to street.</figcaption>
+ </figure>
+ <table>
+  <tr><th>Index</th><th>Idea</th><th>Strength</th><th>Weakness</th></tr>
+  <tr><td>Flat (brute force)</td><td>Compare with every vector</td><td>Exact, simple</td><td>Slow beyond about a million vectors</td></tr>
+  <tr><td>HNSW</td><td>Layered graph of neighbours</td><td>Very fast, high recall</td><td>Uses more memory</td></tr>
+  <tr><td>IVF</td><td>Cluster vectors with k-means; search only the nearest clusters</td><td>Fast, memory-friendly</td><td>Can miss matches near cluster edges</td></tr>
+  <tr><td>PQ (product quantisation)</td><td>Compress vectors into short codes</td><td>10 to 50 times less memory</td><td>Lower precision</td></tr>
+ </table>
+
+ <h2>18.2 Three tools, one job</h2>
+ <table>
+  <tr><th></th><th>FAISS</th><th>Chroma</th><th>Pinecone</th></tr>
+  <tr><td>What it is</td><td>A library from Meta (2017)</td><td>Open-source database that runs inside Python</td><td>Fully managed cloud database</td></tr>
+  <tr><td>Stores text and metadata?</td><td>No, vectors only (you keep a list alongside)</td><td>Yes</td><td>Yes</td></tr>
+  <tr><td>Metadata filters</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+  <tr><td>Setup</td><td><code>pip install faiss-cpu</code></td><td><code>pip install chromadb</code></td><td>Free account and API key</td></tr>
+  <tr><td>Best for</td><td>Fast in-memory search in your own code</td><td>Learning, prototypes, small apps</td><td>Production scale without running servers</td></tr>
+ </table>
+ <p>Other common choices: <strong>pgvector</strong> for teams already on PostgreSQL, Weaviate, Qdrant and Milvus (open source), and the vector features of Elasticsearch, MongoDB Atlas and Redis.</p>
+
+ <h3>FAISS</h3>
+<pre><span class="k">import</span> faiss
+dim = V.shape[1]
+index = faiss.IndexFlatIP(dim)        <span class="c"># inner product = cosine, because V is normalised</span>
+index.add(V)                          <span class="c"># V: NumPy array, one normalised row per chunk</span>
+scores, ids = index.search(normalise([question_vector]), 3)
+<span class="k">for</span> score, i <span class="k">in</span> zip(scores[0], ids[0]):
+    print(round(float(score), 3), chunks[i][:80])</pre>
+ <h3>Chroma</h3>
+<pre><span class="k">import</span> chromadb
+db = chromadb.Client()                                 <span class="c"># in memory; PersistentClient(path) saves to disk</span>
+col = db.get_or_create_collection(<span class="s">"policies"</span>, metadata={<span class="s">"hnsw:space"</span>: <span class="s">"cosine"</span>})
+col.add(ids=chunk_ids, embeddings=V.tolist(), documents=chunks,
+        metadatas=[{<span class="s">"doc"</span>: d, <span class="s">"section"</span>: s} <span class="k">for</span> d, s <span class="k">in</span> zip(doc_names, sections)])
+hits = col.query(query_embeddings=[question_vector], n_results=3,
+                 where={<span class="s">"doc"</span>: <span class="s">"returns_policy"</span>})      <span class="c"># metadata filter</span>
+print(hits[<span class="s">"documents"</span>][0])</pre>
+ <h3>Pinecone</h3>
+<pre><span class="k">from</span> pinecone <span class="k">import</span> Pinecone, ServerlessSpec
+pc = Pinecone(api_key=get_secret(<span class="s">"PINECONE_API_KEY"</span>))
+pc.create_index(name=<span class="s">"policies"</span>, dimension=dim, metric=<span class="s">"cosine"</span>,
+                spec=ServerlessSpec(cloud=<span class="s">"aws"</span>, region=<span class="s">"us-east-1"</span>))
+index = pc.Index(<span class="s">"policies"</span>)
+index.upsert(vectors=[(cid, vec.tolist(), {<span class="s">"text"</span>: t, <span class="s">"doc"</span>: d})
+                      <span class="k">for</span> cid, vec, t, d <span class="k">in</span> zip(chunk_ids, V, chunks, doc_names)])
+result = index.query(vector=question_vector, top_k=3, include_metadata=<span class="k">True</span>,
+                     filter={<span class="s">"doc"</span>: {<span class="s">"$eq"</span>: <span class="s">"returns_policy"</span>}})</pre>
+ <div class="box simple"><b>In simple words</b><p>All three do the same three things: <strong>add</strong> vectors (with an id, and in Chroma and Pinecone also text and metadata), <strong>query</strong> with a question vector, and <strong>return</strong> the closest items with scores. Learn the pattern once; switching tools is mostly renaming.</p></div>
+
+ <h2>18.3 Hybrid search</h2>
+ <p>Embeddings handle paraphrases, but they blur exact codes and names such as "error E-402", "plan NV599" or "Section 80C". Keyword search (BM25, the classic ranking used by Elasticsearch) handles those well. <strong>Hybrid search</strong> runs both and merges the rankings.</p>
+ <div class="box tech"><b>Reciprocal Rank Fusion (Cormack and colleagues, 2009)</b><p style="font-family:var(--f-mono);font-size:9.5pt">score(doc) = Σ over rankers of 1 / (60 + rank)</p><p>It uses only positions, so the different scales of BM25 and cosine scores never need to be matched. A chunk ranked 1st by BM25 and 3rd by vectors scores 1/61 + 1/63 = 0.0323; one ranked 1st by only one ranker scores 0.0164. Agreement wins.</p></div>
+ <div class="box warn"><b>Watch out: metadata decides correctness</b><p>A support bot that retrieves the right policy for the wrong country, or last year's version, is "semantically correct" and still wrong. Filter on date, region, product and access rights before you trust similarity.</p></div>
+ <div class="box try"><b>Try it · Notebook 08_embeddings_vector_dbs</b><p>Embed the same chunks with OpenAI, Gemini and a local model; store them in FAISS, Chroma and (optionally, with a free key) Pinecone; run the same questions everywhere, and add a BM25 + RRF hybrid.</p></div>
+ <div class="recap"><b>Recap</b><ul><li>Brute force for small; ANN (HNSW) for large.</li><li>FAISS = library; Chroma = embedded DB; Pinecone = managed cloud.</li><li>Add, query, return: the same pattern everywhere.</li><li>Hybrid search with RRF; filter with metadata.</li></ul></div>
+</section>

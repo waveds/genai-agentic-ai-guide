@@ -1,0 +1,61 @@
+ticket,gold_team,gold_priority,language
+"Charged twice for order SE10233, please refund the extra Rs 1,299",payments,4,en
+UPI payment debited but order shows failed,payments,4,en
+Paisa kat gaya par order place nahi hua,payments,4,hinglish
+"EMI option not showing for my credit card on a Rs 25,000 phone",payments,2,en
+Need GST invoice with my company GSTIN,payments,2,en
+Coupon FESTIVE200 not applied at checkout,payments,2,en
+Refund for returned shoes not received after 9 days,payments,3,en
+Wallet refund kab aayega? 4 din ho gaye,payments,3,hinglish
+No-cost EMI charged interest on my statement,payments,3,en
+Cashback promised in the sale not credited,payments,2,en
+"Order not delivered, 5 days past expected date",logistics,4,en
+Marked delivered but I never received the parcel,logistics,5,en
+Delivery boy asked for extra Rs 50 at the door,logistics,3,en
+"Mera order abhi tak nahi aaya, tracking update nahi ho raha",logistics,3,hinglish
+"Need to change delivery address, order not shipped yet",logistics,2,en
+Package was left with neighbour without asking,logistics,2,en
+Express delivery paid but came in 3 days,logistics,3,en
+Courier was rude and threw the box,logistics,3,en
+Can you deliver on Sunday?,logistics,1,en
+Order stuck in 'out for delivery' since yesterday,logistics,3,en
+"Want to return a kurta, size doesn't fit",returns,2,en
+Screen of the TV was cracked on arrival,returns,4,en
+Got the wrong colour of mixer grinder,returns,3,en
+Return pickup cancelled three times,returns,4,en
+"Shoes ka size chhota hai, exchange karna hai",returns,2,hinglish
+"Opened earphones, sound is bad, want to return",returns,2,en
+Missing accessories in the laptop box,returns,3,en
+Pressure cooker whistle not in the box,returns,3,en
+Can I return grocery items I don't like?,returns,1,en
+"Item different from photos, want refund",returns,3,en
+App crashes when I open My Orders,tech,3,en
+Not receiving OTP to log in,tech,4,en
+Website shows error 502 at payment page,tech,4,en
+Images not loading on product pages,tech,2,en
+Search for 'saree' shows only shoes,tech,2,en
+App bahut slow chal raha hai,tech,2,hinglish
+Notifications keep coming even after turning them off,tech,1,en
+Cannot upload photos for my return request,tech,3,en
+Dark mode text is unreadable,tech,1,en
+Voice search doesn't understand Hindi,tech,2,en
+Want to change my registered phone number,accounts,2,en
+Please delete my account and data,accounts,2,en
+How do I cancel my Plus membership?,accounts,2,en
+SuperCoins expired without warning,accounts,2,en
+"Referral coins not received, friend's order was delivered",accounts,2,en
+Account mein email change karna hai,accounts,2,hinglish
+Merge my two accounts,accounts,1,en
+Plus membership charged but benefits not active,accounts,3,en
+Update my name on the account,accounts,1,en
+Password reset link expired,accounts,2,en
+There is an order on my account I didn't place,fraud,5,en
+Someone called from ShopEasy asking for my OTP,fraud,5,en
+My card was used for 3 orders I don't recognise,fraud,5,en
+"Got an SMS saying I won an iPhone, is it from you?",fraud,4,en
+"Mere account se kisi ne order kiya, maine nahi kiya",fraud,5,hinglish
+Seller asked me to pay outside the app for a discount,fraud,4,en
+"I will file a police complaint, my money was stolen through your site",fraud,5,en
+Fake ShopEasy page on Instagram selling iPhones,fraud,4,en
+Received a parcel I never ordered with COD charges,fraud,4,en
+Phishing email asking me to verify my ShopEasy password,fraud,5,en
