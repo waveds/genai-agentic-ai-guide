@@ -1,0 +1,9 @@
+ip,reputation
+185.220.101.7,known Tor exit node
+45.146.164.110,reported for brute force (abuse score 98)
+103.21.244.9,clean
+10.20.4.15,internal: build server
+10.20.8.44,internal: finance laptop
+52.95.110.1,"cloud provider range, clean"
+91.240.118.172,known phishing infrastructure
+142.250.183.14,clean (major search provider)

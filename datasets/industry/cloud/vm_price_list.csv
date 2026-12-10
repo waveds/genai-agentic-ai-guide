@@ -1,0 +1,5 @@
+size,vcpu,memory_gb,monthly_cost_usd_730h
+m.large,2,8,70
+m.xlarge,4,16,140
+m.2xlarge,8,32,280
+m.4xlarge,16,64,560

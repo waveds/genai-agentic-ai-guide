@@ -1,0 +1,61 @@
+job_id,model,months_since_sale,odometer_km,complaint,technician_note,gold_component,gold_in_warranty
+JC0001,Metro (hatchback),14,16221,headlamp flickers intermittently,Aftermarket LED kit installed by customer.,electrical,no
+JC0002,Terra (SUV),25,20812,door rattles on rough roads,No accident history.,body,no
+JC0003,Metro (hatchback),26,35215,paint bubbling near the fuel lid,Regular service history at authorised workshop.,body,no
+JC0004,Metro (hatchback),24,26782,"brake pads worn out, pedal feels soft",Customer mentions vehicle was parked in waterlogged street last week.,brakes,no
+JC0005,Volt S (e-scooter),13,17242,charging port not detecting the charger,No accident history.,charger,yes
+JC0006,Terra (SUV),4,5170,touchscreen freezes and reboots,No accident history.,infotainment,yes
+JC0007,Metro (hatchback),6,6920,squealing noise while braking,Regular service history at authorised workshop.,brakes,yes
+JC0008,Volt S (e-scooter),26,36947,charging port not detecting the charger,Customer mentions vehicle was parked in waterlogged street last week.,charger,no
+JC0009,Volt S (e-scooter),19,22919,charging port not detecting the charger,Customer mentions vehicle was parked in waterlogged street last week.,charger,yes
+JC0010,Metro (hatchback),12,11648,headlamp flickers intermittently,Aftermarket LED kit installed by customer.,electrical,no
+JC0011,Volt S (e-scooter),5,4122,charging stops at 80 percent with error E07,Regular service history at authorised workshop.,charger,yes
+JC0012,Volt S (e-scooter),26,20115,charging stops at 80 percent with error E07,Customer mentions vehicle was parked in waterlogged street last week.,charger,no
+JC0013,Metro (hatchback),39,48696,knocking sound from front left on bumpy roads,No visible damage.,suspension,no
+JC0014,Terra (SUV),32,24108,"AC blowing warm air, compressor not engaging",Aftermarket LED kit installed by customer.,ac,no
+JC0015,Volt S (e-scooter),14,12066,charging port not detecting the charger,Customer mentions vehicle was parked in waterlogged street last week.,charger,yes
+JC0016,Metro (hatchback),40,31210,knocking sound from front left on bumpy roads,Regular service history at authorised workshop.,suspension,no
+JC0017,Volt S (e-scooter),9,9700,charging port not detecting the charger,No visible damage.,charger,yes
+JC0018,Metro (hatchback),34,49170,rear shock absorber leaking oil,No visible damage.,suspension,no
+JC0019,Terra (SUV),7,7247,"AC blowing warm air, compressor not engaging",Regular service history at authorised workshop.,ac,yes
+JC0020,Volt S (e-scooter),8,12677,"vehicle loses power on slopes, motor overheats",Regular service history at authorised workshop.,motor,yes
+JC0021,Volt S (e-scooter),3,2478,"brake pads worn out, pedal feels soft",Regular service history at authorised workshop.,brakes,no
+JC0022,Terra (SUV),20,25099,"AC blowing warm air, compressor not engaging",No visible damage.,ac,yes
+JC0023,Metro (hatchback),25,38912,headlamp flickers intermittently,No accident history.,electrical,no
+JC0024,Volt S (e-scooter),32,28363,charging port not detecting the charger,Customer mentions vehicle was parked in waterlogged street last week.,charger,no
+JC0025,Terra (SUV),21,17988,"AC cooling weak, gas leak suspected",Customer mentions vehicle was parked in waterlogged street last week.,ac,yes
+JC0026,Metro (hatchback),18,16488,headlamp flickers intermittently,Aftermarket LED kit installed by customer.,electrical,no
+JC0027,Terra (SUV),7,9541,paint bubbling near the fuel lid,Aftermarket LED kit installed by customer.,body,yes
+JC0028,Volt S (e-scooter),18,13888,charging port not detecting the charger,Regular service history at authorised workshop.,charger,yes
+JC0029,Volt S (e-scooter),17,15295,charging stops at 80 percent with error E07,Regular service history at authorised workshop.,charger,yes
+JC0030,Volt S (e-scooter),20,19023,charging stops at 80 percent with error E07,No visible damage.,charger,yes
+JC0031,Volt S (e-scooter),39,38270,"vehicle loses power on slopes, motor overheats",No accident history.,motor,no
+JC0032,Metro (hatchback),39,42726,power window not working on driver side,No accident history.,electrical,no
+JC0033,Metro (hatchback),22,24029,"AC blowing warm air, compressor not engaging",Customer mentions vehicle was parked in waterlogged street last week.,ac,yes
+JC0034,Volt S (e-scooter),32,48614,charging stops at 80 percent with error E07,Regular service history at authorised workshop.,charger,no
+JC0035,Terra (SUV),15,12754,"AC cooling weak, gas leak suspected",Aftermarket LED kit installed by customer.,ac,yes
+JC0036,Metro (hatchback),19,16971,squealing noise while braking,No accident history.,brakes,no
+JC0037,Metro (hatchback),25,32176,Bluetooth keeps disconnecting from phone,No visible damage.,infotainment,no
+JC0038,Terra (SUV),27,20492,"AC blowing warm air, compressor not engaging",No accident history.,ac,no
+JC0039,Metro (hatchback),7,5880,squealing noise while braking,Regular service history at authorised workshop.,brakes,no
+JC0040,Metro (hatchback),20,20053,touchscreen freezes and reboots,Customer mentions vehicle was parked in waterlogged street last week.,infotainment,yes
+JC0041,Volt S (e-scooter),26,38820,power window not working on driver side,Regular service history at authorised workshop.,electrical,no
+JC0042,Metro (hatchback),25,32983,"AC blowing warm air, compressor not engaging",No accident history.,ac,no
+JC0043,Volt S (e-scooter),13,17963,power window not working on driver side,No visible damage.,electrical,yes
+JC0044,Terra (SUV),32,27827,rear shock absorber leaking oil,Customer mentions vehicle was parked in waterlogged street last week.,suspension,no
+JC0045,Metro (hatchback),11,15934,"brake pads worn out, pedal feels soft",No visible damage.,brakes,no
+JC0046,Metro (hatchback),6,6367,power window not working on driver side,Customer mentions vehicle was parked in waterlogged street last week.,electrical,no
+JC0047,Metro (hatchback),16,22943,knocking sound from front left on bumpy roads,No visible damage.,suspension,yes
+JC0048,Terra (SUV),14,21620,"AC blowing warm air, compressor not engaging",No accident history.,ac,yes
+JC0049,Volt S (e-scooter),21,25460,"vehicle loses power on slopes, motor overheats",No accident history.,motor,yes
+JC0050,Volt S (e-scooter),18,18457,headlamp flickers intermittently,Regular service history at authorised workshop.,electrical,yes
+JC0051,Terra (SUV),34,24469,"AC blowing warm air, compressor not engaging",No accident history.,ac,no
+JC0052,Terra (SUV),10,11866,"AC blowing warm air, compressor not engaging",Regular service history at authorised workshop.,ac,yes
+JC0053,Volt S (e-scooter),30,22848,charging stops at 80 percent with error E07,No accident history.,charger,no
+JC0054,Terra (SUV),21,27280,"AC blowing warm air, compressor not engaging",Regular service history at authorised workshop.,ac,yes
+JC0055,Volt S (e-scooter),40,56663,charging port not detecting the charger,No accident history.,charger,no
+JC0056,Terra (SUV),12,11736,"AC cooling weak, gas leak suspected",Customer mentions vehicle was parked in waterlogged street last week.,ac,yes
+JC0057,Metro (hatchback),25,19418,rear shock absorber leaking oil,Regular service history at authorised workshop.,suspension,no
+JC0058,Metro (hatchback),25,27180,headlamp flickers intermittently,Regular service history at authorised workshop.,electrical,no
+JC0059,Volt S (e-scooter),7,10380,whining noise from motor above 40 km/h,No accident history.,motor,yes
+JC0060,Metro (hatchback),13,18356,knocking sound from front left on bumpy roads,Aftermarket LED kit installed by customer.,suspension,yes

@@ -1,0 +1,41 @@
+alert_id,timestamp,source,rule_name,event,remote_ip,gold_verdict,gold_mitre,gold_severity
+AL001,2026-12-09T17:38:00,IAM,Multiple failed logins,"45 failed logins for user r.kumar from 45.146.164.110 in 3 minutes, then success.",45.146.164.110,true_positive,T1110,high
+AL002,2026-12-09T04:16:00,IAM,Multiple failed logins,6 failed logins for user s.nair from 10.20.8.44 between 09:01 and 09:03; user later reset password via helpdesk.,10.20.8.44,false_positive,T1110,low
+AL003,2026-12-09T15:22:00,Email gateway,Suspicious email link,Email 'Your salary revision letter' with link to hr-portal-update.top clicked by 3 users; sender domain registered 2 days ago; link host 91.240.118.172.,91.240.118.172,true_positive,T1566,high
+AL004,2026-12-09T13:38:00,Email gateway,Suspicious email link,Newsletter from vendor with tracking link; domain 5 years old; link host 142.250.183.14.,142.250.183.14,false_positive,T1566,low
+AL005,2026-12-09T21:39:00,EDR,Encoded PowerShell,powershell.exe -enc JABjAGwAaQBlAG4AdAA... spawned by winword.exe on host FIN-LT-22.,10.20.8.44,true_positive,T1059,critical
+AL006,2026-12-09T08:13:00,EDR,Encoded PowerShell,powershell.exe -enc used by SCCM agent during scheduled software deployment on 40 hosts.,10.20.4.15,false_positive,T1059,low
+AL007,2026-12-09T01:54:00,IAM,Login from anonymiser,Successful VPN login for user a.mehta from 185.220.101.7 at 02:14; user's usual location Bengaluru.,185.220.101.7,true_positive,T1078,high
+AL008,2026-12-09T03:51:00,Firewall,Large outbound transfer,4.2 GB uploaded over DNS-like traffic from DB-SRV-03 to 185.220.101.7 between 01:00 and 03:00.,185.220.101.7,true_positive,T1048,critical
+AL009,2026-12-09T01:33:00,Firewall,Large outbound transfer,3.8 GB to 52.95.110.1 from BACKUP-01 during nightly backup window.,52.95.110.1,false_positive,T1048,low
+AL010,2026-12-09T18:05:00,EDR,Mass file rename,"12,000 files renamed with extension .lockd on FILESRV-02 in 5 minutes; ransom note README_RESTORE.txt created.",10.20.8.44,true_positive,T1486,critical
+AL011,2026-12-09T15:31:00,IAM,Multiple failed logins,"45 failed logins for user r.kumar from 45.146.164.110 in 3 minutes, then success.",45.146.164.110,true_positive,T1110,high
+AL012,2026-12-09T16:24:00,IAM,Multiple failed logins,6 failed logins for user s.nair from 10.20.8.44 between 09:01 and 09:03; user later reset password via helpdesk.,10.20.8.44,false_positive,T1110,low
+AL013,2026-12-09T09:39:00,Email gateway,Suspicious email link,Email 'Your salary revision letter' with link to hr-portal-update.top clicked by 3 users; sender domain registered 2 days ago; link host 91.240.118.172.,91.240.118.172,true_positive,T1566,high
+AL014,2026-12-09T13:23:00,Email gateway,Suspicious email link,Newsletter from vendor with tracking link; domain 5 years old; link host 142.250.183.14.,142.250.183.14,false_positive,T1566,low
+AL015,2026-12-09T23:41:00,EDR,Encoded PowerShell,powershell.exe -enc JABjAGwAaQBlAG4AdAA... spawned by winword.exe on host FIN-LT-22.,10.20.8.44,true_positive,T1059,critical
+AL016,2026-12-09T01:19:00,EDR,Encoded PowerShell,powershell.exe -enc used by SCCM agent during scheduled software deployment on 40 hosts.,10.20.4.15,false_positive,T1059,low
+AL017,2026-12-09T09:35:00,IAM,Login from anonymiser,Successful VPN login for user a.mehta from 185.220.101.7 at 02:14; user's usual location Bengaluru.,185.220.101.7,true_positive,T1078,high
+AL018,2026-12-09T07:44:00,Firewall,Large outbound transfer,4.2 GB uploaded over DNS-like traffic from DB-SRV-03 to 185.220.101.7 between 01:00 and 03:00.,185.220.101.7,true_positive,T1048,critical
+AL019,2026-12-09T14:14:00,Firewall,Large outbound transfer,3.8 GB to 52.95.110.1 from BACKUP-01 during nightly backup window.,52.95.110.1,false_positive,T1048,low
+AL020,2026-12-09T02:46:00,EDR,Mass file rename,"12,000 files renamed with extension .lockd on FILESRV-02 in 5 minutes; ransom note README_RESTORE.txt created.",10.20.8.44,true_positive,T1486,critical
+AL021,2026-12-09T18:45:00,IAM,Multiple failed logins,"45 failed logins for user r.kumar from 45.146.164.110 in 3 minutes, then success.",45.146.164.110,true_positive,T1110,high
+AL022,2026-12-09T09:47:00,IAM,Multiple failed logins,6 failed logins for user s.nair from 10.20.8.44 between 09:01 and 09:03; user later reset password via helpdesk.,10.20.8.44,false_positive,T1110,low
+AL023,2026-12-09T23:26:00,Email gateway,Suspicious email link,Email 'Your salary revision letter' with link to hr-portal-update.top clicked by 3 users; sender domain registered 2 days ago; link host 91.240.118.172.,91.240.118.172,true_positive,T1566,high
+AL024,2026-12-09T00:55:00,Email gateway,Suspicious email link,Newsletter from vendor with tracking link; domain 5 years old; link host 142.250.183.14.,142.250.183.14,false_positive,T1566,low
+AL025,2026-12-09T06:07:00,EDR,Encoded PowerShell,powershell.exe -enc JABjAGwAaQBlAG4AdAA... spawned by winword.exe on host FIN-LT-22.,10.20.8.44,true_positive,T1059,critical
+AL026,2026-12-09T00:26:00,EDR,Encoded PowerShell,powershell.exe -enc used by SCCM agent during scheduled software deployment on 40 hosts.,10.20.4.15,false_positive,T1059,low
+AL027,2026-12-09T04:59:00,IAM,Login from anonymiser,Successful VPN login for user a.mehta from 185.220.101.7 at 02:14; user's usual location Bengaluru.,185.220.101.7,true_positive,T1078,high
+AL028,2026-12-09T04:02:00,Firewall,Large outbound transfer,4.2 GB uploaded over DNS-like traffic from DB-SRV-03 to 185.220.101.7 between 01:00 and 03:00.,185.220.101.7,true_positive,T1048,critical
+AL029,2026-12-09T05:44:00,Firewall,Large outbound transfer,3.8 GB to 52.95.110.1 from BACKUP-01 during nightly backup window.,52.95.110.1,false_positive,T1048,low
+AL030,2026-12-09T06:00:00,EDR,Mass file rename,"12,000 files renamed with extension .lockd on FILESRV-02 in 5 minutes; ransom note README_RESTORE.txt created.",10.20.8.44,true_positive,T1486,critical
+AL031,2026-12-09T02:41:00,IAM,Multiple failed logins,"45 failed logins for user r.kumar from 45.146.164.110 in 3 minutes, then success.",45.146.164.110,true_positive,T1110,high
+AL032,2026-12-09T02:58:00,IAM,Multiple failed logins,6 failed logins for user s.nair from 10.20.8.44 between 09:01 and 09:03; user later reset password via helpdesk.,10.20.8.44,false_positive,T1110,low
+AL033,2026-12-09T20:22:00,Email gateway,Suspicious email link,Email 'Your salary revision letter' with link to hr-portal-update.top clicked by 3 users; sender domain registered 2 days ago; link host 91.240.118.172.,91.240.118.172,true_positive,T1566,high
+AL034,2026-12-09T09:31:00,Email gateway,Suspicious email link,Newsletter from vendor with tracking link; domain 5 years old; link host 142.250.183.14.,142.250.183.14,false_positive,T1566,low
+AL035,2026-12-09T17:41:00,EDR,Encoded PowerShell,powershell.exe -enc JABjAGwAaQBlAG4AdAA... spawned by winword.exe on host FIN-LT-22.,10.20.8.44,true_positive,T1059,critical
+AL036,2026-12-09T03:27:00,EDR,Encoded PowerShell,powershell.exe -enc used by SCCM agent during scheduled software deployment on 40 hosts.,10.20.4.15,false_positive,T1059,low
+AL037,2026-12-09T22:22:00,IAM,Login from anonymiser,Successful VPN login for user a.mehta from 185.220.101.7 at 02:14; user's usual location Bengaluru.,185.220.101.7,true_positive,T1078,high
+AL038,2026-12-09T13:36:00,Firewall,Large outbound transfer,4.2 GB uploaded over DNS-like traffic from DB-SRV-03 to 185.220.101.7 between 01:00 and 03:00.,185.220.101.7,true_positive,T1048,critical
+AL039,2026-12-09T12:23:00,Firewall,Large outbound transfer,3.8 GB to 52.95.110.1 from BACKUP-01 during nightly backup window.,52.95.110.1,false_positive,T1048,low
+AL040,2026-12-09T01:17:00,EDR,Mass file rename,"12,000 files renamed with extension .lockd on FILESRV-02 in 5 minutes; ransom note README_RESTORE.txt created.",10.20.8.44,true_positive,T1486,critical

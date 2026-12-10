@@ -8,14 +8,14 @@ A practical, plain-language guide to Generative AI and Agentic AI for working pr
 
 ## What is in this edition
 
-This guide is being released in four phases. Each phase adds chapters to the same PDF and new notebooks to this repository. Every part ends with a **review section**: real industry case studies, scenario exercises, interview questions with model answers, and a multiple-choice quiz with an answer key.
+The guide was released in four phases, all now complete: 48 chapters in 10 parts, three appendices, 35 notebooks and a Streamlit app. Every part ends with a **review section**: real industry case studies, scenario exercises, interview questions with model answers, and a multiple-choice quiz with an answer key.
 
 | Phase | Parts | Status |
 |---|---|---|
 | 1 | Part 1 Foundations · Part 2 LLM APIs · Part 3 Prompt engineering · Part 4 Hugging Face | **Available** (15 chapters, 8 notebooks) |
 | 2 | Part 5 Embeddings, vector databases and RAG · Part 6 LangChain and function calling | **Available** (9 chapters, 7 notebooks) |
 | 3 | Part 7 Agentic AI (LangGraph, AutoGen, Make.com, Claude Code) · Part 8 Production and responsible AI | **Available** (10 chapters, 6 notebooks, 1 Streamlit app) |
-| 4 | Part 9 Industry playbooks (9 industries) · Part 10 Five capstone projects | Next |
+| 4 | Part 9 Industry playbooks (9 industries) · Part 10 Five capstone projects · Appendices | **Available** (14 chapters, 14 notebooks) |
 
 ## Notebooks: Module 06, Foundations of Generative AI
 
@@ -58,6 +58,32 @@ Notebook 08 can also use **Pinecone** if you add a free `PINECONE_API_KEY` to Co
 Chapter 29 (Make.com and coding agents such as Claude Code) is a step-by-step walkthrough in the tools themselves, so it has no notebook.
 Notebook 18 can send traces and experiments to **LangSmith** if you add a free `LANGSMITH_API_KEY` to Colab Secrets; everything else works without it.
 Notebooks 15 to 17 show the mechanics of graphs and teams even with no key (simple rules or scripted replies stand in for the model).
+
+## Notebooks: Part 9, industry projects
+
+| # | Notebook | Guide chapter | Open |
+|---|---|---|---|
+| 21 | E-commerce: aspect-based review intelligence | 35 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/industry/21_ecommerce_review_intelligence.ipynb) |
+| 22 | Banking: complaint triage with RBI timelines | 36 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/industry/22_banking_complaint_triage.ipynb) |
+| 23 | Finance: management-claim checker | 37 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/industry/23_finance_claim_checker.ipynb) |
+| 24 | FMCG: WhatsApp order parsing for kirana stores | 38 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/industry/24_fmcg_whatsapp_orders.ipynb) |
+| 25 | Automobile: job cards, warranty pre-check, early warning | 39 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/industry/25_automobile_job_cards.ipynb) |
+| 26 | Infrastructure: DPR analyser and delay register | 40 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/industry/26_infrastructure_dpr_analyser.ipynb) |
+| 27 | Cybersecurity: SOC alert triage | 41 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/industry/27_cybersecurity_alert_triage.ipynb) |
+| 28 | Cloud: FinOps anomalies and rightsizing | 42 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/industry/28_cloud_finops.ipynb) |
+| 29 | DevOps: CI failure triage and blameless postmortems | 43 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/industry/29_devops_ci_and_postmortems.ipynb) |
+
+## Notebooks: Part 10, capstone reference implementations
+
+| # | Capstone | Guide chapter | Open |
+|---|---|---|---|
+| 30 | Insurance claim triage agent | 44 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/capstones/30_capstone_insurance_claim_triage.ipynb) |
+| 31 | Earnings-call RAG analyst | 45 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/capstones/31_capstone_earnings_rag_analyst.ipynb) |
+| 32 | Autonomous retail data analyst | 46 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/capstones/32_capstone_retail_data_analyst.ipynb) |
+| 33 | Resume-job matching with a bias audit | 47 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/capstones/33_capstone_resume_matching_bias_audit.ipynb) |
+| 34 | Support copilot | 48 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/capstones/34_capstone_support_copilot.ipynb) |
+
+Every industry and capstone notebook runs top to bottom without any key: data, rules, baselines and evaluation scaffolding run for free, and model cells are skipped. Add a Gemini or OpenAI key to run the models and compare them.
 
 ## App: ShopEasy support bot (Streamlit)
 
@@ -106,6 +132,19 @@ All data in `datasets/` is **synthetic** (made up for teaching) unless a public 
 | `module08/launch_briefs.csv` | 17 | 5 product launch briefs (bank FD, EV scooter, millet muesli, cloud database, health insurance) with facts and compliance rules |
 | `module08/guardrail_tests.csv` | 19 | 30 messages: benign, prompt injection, jailbreak, fraud, PII, abuse, off-topic and data-access attempts, with expected action |
 | `module08/resumes_base.csv`, `audit_names.csv`, `audit_colleges.csv`, `job_description_data_analyst.txt` | 19 | Resumes without names, name and college variants, and a job description for a counterfactual bias audit |
+| `industry/ecommerce/product_reviews.csv` | 21 | 48 reviews of 4 products with gold aspect-sentiment labels |
+| `industry/banking/bank_complaints.csv`, `rbi_tat_rules_summary.md` | 22 | 40 complaints (English and Hinglish) with gold category, dates, amounts, reversal status; TAT rules summary |
+| `industry/finance/company_quarterlies.csv`, `management_commentary.csv` | 23 | 6 fictional companies x 6 quarters of financials; Q2 FY27 commentary with some overstated claims |
+| `industry/fmcg/sku_master.csv`, `whatsapp_orders.csv` | 24 | 18 SKUs with pack sizes and prices; 30 Hinglish WhatsApp orders with gold order lines |
+| `industry/automobile/service_job_cards.csv`, `warranty_policy.md` | 25 | 60 job cards with gold component and warranty decision; warranty policy |
+| `industry/infrastructure/site_daily_reports.csv` | 26 | 30 daily progress reports of a highway package with gold cause, party and hours lost |
+| `industry/cybersecurity/security_alerts.csv`, `ip_reputation.csv` | 27 | 40 alerts with gold verdict, MITRE technique and severity; IP reputation lookup |
+| `industry/cloud/daily_cloud_costs.csv`, `vm_utilisation.csv`, `vm_price_list.csv` | 28 | 60 days of costs with three injected anomalies; 25 VMs with utilisation; prices |
+| `industry/devops/ci_failures.csv`, `incident_timeline.txt` | 29 | 40 CI failures with gold cause; a SEV-1 incident timeline |
+| `capstones/insurance/claims.csv`, `claim_triage_rules.md` | 30 | 40 motor and health claims with gold route and reason; triage rules |
+| `capstones/earnings/varnika_paints_q2_fy27_transcript.txt`, `earnings_eval_questions.csv` | 31 | Fictional Q2 call (pairs with the Q1 call in module06); 17 evaluation questions |
+| `capstones/resume_matching/jobs.csv`, `candidates.csv` | 33 | 4 job descriptions; 32 candidates with human ratings |
+| `capstones/support_copilot/copilot_tests.csv` | 34 | 15 test requests with logged-in customer, expected tools, facts and escalation |
 
 ## Building the PDF yourself
 

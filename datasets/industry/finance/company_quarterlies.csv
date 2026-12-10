@@ -1,0 +1,37 @@
+company,sector,quarter,revenue_cr,ebitda_cr,pat_cr,total_debt_cr,equity_cr,cash_from_ops_cr
+Aravali Cement,Cement,Q1FY26,3268,655,311,761,2399,301
+Aravali Cement,Cement,Q2FY26,3246,661,354,761,2576,306
+Aravali Cement,Cement,Q3FY26,3268,672,341,761,2746,418
+Aravali Cement,Cement,Q4FY26,3430,699,341,761,2916,423
+Aravali Cement,Cement,Q1FY27,3395,680,407,761,3119,518
+Aravali Cement,Cement,Q2FY27,3630,756,346,761,3292,295
+Kaveri Textiles,Textiles,Q1FY26,1944,293,138,497,2045,142
+Kaveri Textiles,Textiles,Q2FY26,2003,332,165,497,2127,203
+Kaveri Textiles,Textiles,Q3FY26,2084,290,133,497,2193,155
+Kaveri Textiles,Textiles,Q4FY26,2195,371,220,497,2303,208
+Kaveri Textiles,Textiles,Q1FY27,2193,205,106,497,2356,89
+Kaveri Textiles,Textiles,Q2FY27,2132,215,112,497,2412,115
+Nilgiri Foods,FMCG,Q1FY26,3106,726,422,1581,5896,466
+Nilgiri Foods,FMCG,Q2FY26,3145,685,320,1581,6056,383
+Nilgiri Foods,FMCG,Q3FY26,3293,668,302,1581,6207,289
+Nilgiri Foods,FMCG,Q4FY26,3383,693,398,1581,6406,470
+Nilgiri Foods,FMCG,Q1FY27,3480,801,476,1581,6644,582
+Nilgiri Foods,FMCG,Q2FY27,3470,723,373,1581,6830,313
+Tapti Pharma,Pharma,Q1FY26,3892,896,504,1306,4983,516
+Tapti Pharma,Pharma,Q2FY26,4185,1032,476,1306,5221,618
+Tapti Pharma,Pharma,Q3FY26,4108,898,452,1306,5447,416
+Tapti Pharma,Pharma,Q4FY26,4027,941,435,1306,5664,364
+Tapti Pharma,Pharma,Q1FY27,3920,873,428,1306,5878,457
+Tapti Pharma,Pharma,Q2FY27,3834,837,474,1306,6115,487
+Sahyadri Logistics,Logistics,Q1FY26,1323,224,111,2148,2564,98
+Sahyadri Logistics,Logistics,Q2FY26,1417,253,130,2148,2629,162
+Sahyadri Logistics,Logistics,Q3FY26,1496,257,149,2148,2703,146
+Sahyadri Logistics,Logistics,Q4FY26,1492,284,128,2685,2767,143
+Sahyadri Logistics,Logistics,Q1FY27,1509,294,152,3356,2843,172
+Sahyadri Logistics,Logistics,Q2FY27,1608,280,163,4195,2924,165
+Ganga Fintech,Financial services,Q1FY26,1618,273,154,357,2631,126
+Ganga Fintech,Financial services,Q2FY26,1677,297,175,357,2718,220
+Ganga Fintech,Financial services,Q3FY26,1663,299,158,357,2797,129
+Ganga Fintech,Financial services,Q4FY26,1639,269,148,357,2871,163
+Ganga Fintech,Financial services,Q1FY27,1727,268,126,357,2934,40
+Ganga Fintech,Financial services,Q2FY27,1747,338,163,357,3015,52

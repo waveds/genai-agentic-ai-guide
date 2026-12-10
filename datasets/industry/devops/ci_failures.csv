@@ -1,0 +1,41 @@
+run_id,pipeline,branch,log_excerpt,gold_cause
+RUN4101,checkout-service,feature/coupons,FAILED tests/test_tax.py::test_gst_18 - assert 1180.0 == 1179.99,test_assertion
+RUN4102,mobile-bff,feature/coupons,FAILED tests/test_checkout.py::test_coupon_apply - AssertionError: expected 200 got 504 (passed on retry),flaky_test
+RUN4103,search-api,feature/coupons,test_search_suggestions timed out after 30s in 1 of 3 runs; passed on rerun,flaky_test
+RUN4104,mobile-bff,main,COPY failed: file not found in build context: dist/app.jar,docker_build
+RUN4105,search-api,feature/coupons,FAILED tests/test_tax.py::test_gst_18 - assert 1180.0 == 1179.99,test_assertion
+RUN4106,mobile-bff,feature/coupons,test_search_suggestions timed out after 30s in 1 of 3 runs; passed on rerun,flaky_test
+RUN4107,payments-gateway,feature/coupons,COPY failed: file not found in build context: dist/app.jar,docker_build
+RUN4108,mobile-bff,release/2.14,gitleaks: Finding: AWS access key detected in config/dev.yaml line 7 (rule aws-access-token),secrets_scan
+RUN4109,mobile-bff,release/2.14,npm ERR! ERESOLVE unable to resolve dependency tree: peer react@18 required by react-dom@19,dependency_resolution
+RUN4110,search-api,release/2.14,npm ERR! ERESOLVE unable to resolve dependency tree: peer react@18 required by react-dom@19,dependency_resolution
+RUN4111,checkout-service,main,FAILED tests/test_checkout.py::test_coupon_apply - AssertionError: expected 200 got 504 (passed on retry),flaky_test
+RUN4112,checkout-service,release/2.14,gitleaks: Finding: AWS access key detected in config/dev.yaml line 7 (rule aws-access-token),secrets_scan
+RUN4113,checkout-service,feature/coupons,"failed to solve: process ""/bin/sh -c pip install -r requirements.txt"" did not complete successfully: exit code 1",docker_build
+RUN4114,search-api,feature/coupons,ERROR: Cannot install pandas==2.3.1 and numpy==1.23.5 because these package versions have conflicting dependencies.,dependency_resolution
+RUN4115,checkout-service,feature/coupons,FAILED tests/test_checkout.py::test_coupon_apply - AssertionError: expected 200 got 504 (passed on retry),flaky_test
+RUN4116,search-api,release/2.14,Expected status 'SHIPPED' but was 'PACKED' in OrderFlowTest.testShipment,test_assertion
+RUN4117,mobile-bff,main,ESLint: 'userId' is assigned a value but never used (no-unused-vars),lint
+RUN4118,search-api,release/2.14,src/utils/date.py:14:1: F401 'datetime.timezone' imported but unused,lint
+RUN4119,payments-gateway,release/2.14,gitleaks: Finding: AWS access key detected in config/dev.yaml line 7 (rule aws-access-token),secrets_scan
+RUN4120,payments-gateway,feature/coupons,test_search_suggestions timed out after 30s in 1 of 3 runs; passed on rerun,flaky_test
+RUN4121,payments-gateway,feature/coupons,ESLint: 'userId' is assigned a value but never used (no-unused-vars),lint
+RUN4122,payments-gateway,release/2.14,FAILED tests/test_tax.py::test_gst_18 - assert 1180.0 == 1179.99,test_assertion
+RUN4123,checkout-service,feature/coupons,FAILED tests/test_tax.py::test_gst_18 - assert 1180.0 == 1179.99,test_assertion
+RUN4124,payments-gateway,main,Expected status 'SHIPPED' but was 'PACKED' in OrderFlowTest.testShipment,test_assertion
+RUN4125,search-api,release/2.14,The job running on runner ci-runner-7 has exceeded the maximum execution time of 60 minutes.,timeout_infra
+RUN4126,search-api,release/2.14,npm ERR! ERESOLVE unable to resolve dependency tree: peer react@18 required by react-dom@19,dependency_resolution
+RUN4127,mobile-bff,feature/coupons,src/utils/date.py:14:1: F401 'datetime.timezone' imported but unused,lint
+RUN4128,search-api,main,"src/main/java/com/shop/OrderService.java:[88,21] error: cannot find symbol: method applyDiscount(Order)",compile_error
+RUN4129,mobile-bff,main,The job running on runner ci-runner-7 has exceeded the maximum execution time of 60 minutes.,timeout_infra
+RUN4130,search-api,main,FAILED tests/test_tax.py::test_gst_18 - assert 1180.0 == 1179.99,test_assertion
+RUN4131,payments-gateway,feature/coupons,ESLint: 'userId' is assigned a value but never used (no-unused-vars),lint
+RUN4132,mobile-bff,main,"failed to solve: process ""/bin/sh -c pip install -r requirements.txt"" did not complete successfully: exit code 1",docker_build
+RUN4133,mobile-bff,feature/coupons,The job running on runner ci-runner-7 has exceeded the maximum execution time of 60 minutes.,timeout_infra
+RUN4134,search-api,release/2.14,COPY failed: file not found in build context: dist/app.jar,docker_build
+RUN4135,search-api,feature/coupons,gitleaks: Finding: AWS access key detected in config/dev.yaml line 7 (rule aws-access-token),secrets_scan
+RUN4136,checkout-service,release/2.14,gitleaks: Finding: AWS access key detected in config/dev.yaml line 7 (rule aws-access-token),secrets_scan
+RUN4137,checkout-service,feature/coupons,"src/main/java/com/shop/OrderService.java:[88,21] error: cannot find symbol: method applyDiscount(Order)",compile_error
+RUN4138,search-api,feature/coupons,FAILED tests/test_checkout.py::test_coupon_apply - AssertionError: expected 200 got 504 (passed on retry),flaky_test
+RUN4139,mobile-bff,main,test_search_suggestions timed out after 30s in 1 of 3 runs; passed on rerun,flaky_test
+RUN4140,search-api,feature/coupons,COPY failed: file not found in build context: dist/app.jar,docker_build

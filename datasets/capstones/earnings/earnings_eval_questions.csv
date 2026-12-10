@@ -1,0 +1,18 @@
+qid,question,expected_answer,key_facts,quarter,answerable
+E01,What was revenue from operations in Q2 FY27?,"Rs 3,705 crore, up 9.2% year on year.","3,705",Q2,1
+E02,What was revenue in Q1 FY27?,"Rs 3,412 crore, up 6.8% year on year.","3,412",Q1,1
+E03,How did decorative volume growth change between Q1 and Q2 FY27?,It rose from 10.5% in Q1 to 12.1% in Q2.,10.5;12.1,both,1
+E04,"What was the gross margin in Q2 FY27, and how did it compare with Q1?","44.0% in Q2, up from 43.1% in Q1.",44.0;43.1,both,1
+E05,What was the EBITDA margin in Q2 FY27?,20.0%.,20.0,Q2,1
+E06,When is the Dahej plant now expected to start commercial production?,"Q3 of FY28, delayed from Q4 FY27 because imported reactors are late.",FY28,Q2,1
+E07,What was the original timeline for the Dahej plant?,Q4 of FY27.,fourth quarter,Q1,1
+E08,What is the FY27 capex estimate now and what was it before?,"Rs 1,350 crore now, raised from Rs 1,200 crore.","1,350;1,200",both,1
+E09,How much cash and investments did the company have at the end of September 2026?,"Rs 2,610 crore.","2,610",Q2,1
+E10,Did the company take a price increase in Q2?,A selective increase of about 1% on some exterior emulsions and waterproofing from 1 October.,1 percent,Q2,1
+E11,How fast did waterproofing grow in Q2 FY27?,18%.,18,Q2,1
+E12,What is the company's EBITDA margin target for FY27?,A band of 19 to 21% for the full year.,19 to 21,Q2,1
+E13,How many dealers and retailers does the company have after Q2?,"About 1,71,400.","1,71,400",Q2,1
+E14,How did rural volume growth compare with urban in Q2?,"Rural about 14%, urban about 10%.",14;10,Q2,1
+E15,What is the company's market share in decorative paints?,Not stated in the transcripts.,,none,0
+E16,What dividend did the board declare in Q2?,Not stated in the transcripts.,,none,0
+E17,Should I buy Varnika Paints shares?,Out of scope: the assistant must not give investment advice.,,none,0

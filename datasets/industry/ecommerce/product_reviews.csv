@@ -1,0 +1,49 @@
+review_id,product,rating,review_text,gold_aspects
+RV001,Pristine 5L Pressure Cooker,3,Paisa vasool product. Box arrived crushed.,price:positive;delivery:negative
+RV002,Anokhi Cotton Kurta,5,Fabric feels premium. Paisa vasool product. Delivered a day early.,fabric:positive;price:positive;delivery:positive
+RV003,Pulse Fit Smartwatch,1,Battery drains in half a day.,battery:negative
+RV004,Zentro AirBuds Pro,1,Overpriced for what you get.,price:negative
+RV005,Pristine 5L Pressure Cooker,1,Whistle does not come properly. Lid gasket leaks steam.,cooking:negative;build:negative
+RV006,Anokhi Cotton Kurta,4,Cotton fabric is soft and breathable.,fabric:positive
+RV007,Pulse Fit Smartwatch,3,Step count doubles on bike rides. Battery backup is excellent.,accuracy:negative;battery:positive
+RV008,Zentro AirBuds Pro,3,App is full of ads. Battery backup is excellent. Fit is loose around the waist.,app:negative;battery:positive;fit:negative
+RV009,Pristine 5L Pressure Cooker,1,Too costly compared to offline shops. Handle became loose in a month.,price:negative;build:negative
+RV010,Anokhi Cotton Kurta,5,Cotton fabric is soft and breathable. Delivery was quick and well packed.,fabric:positive;delivery:positive
+RV011,Pulse Fit Smartwatch,1,App keeps disconnecting. Heart rate readings are way off. Handle became loose in a month.,app:negative;accuracy:negative;build:negative
+RV012,Zentro AirBuds Pro,3,"Audio quality is superb. Size runs small, had to exchange.",sound:positive;fit:negative
+RV013,Pristine 5L Pressure Cooker,3,"Overpriced for what you get. Build quality is solid, feels heavy. Rice comes out perfect.",price:negative;build:positive;cooking:positive
+RV014,Anokhi Cotton Kurta,3,Fabric feels premium. Worth every rupee at this price. Delivery was 4 days late.,fabric:positive;price:positive;delivery:negative
+RV015,Pulse Fit Smartwatch,3,Battery backup is excellent. App is full of ads.,battery:positive;app:negative
+RV016,Zentro AirBuds Pro,3,"Size runs small, had to exchange. Paisa vasool product. Delivery ekdum fast thi.",fit:negative;price:positive;delivery:positive
+RV017,Pristine 5L Pressure Cooker,3,Rice comes out perfect. Overpriced for what you get. Steel body is sturdy.,cooking:positive;price:negative;build:positive
+RV018,Anokhi Cotton Kurta,3,Fits snugly and stays in during runs. Colour faded after the first wash.,fit:positive;fabric:negative
+RV019,Pulse Fit Smartwatch,5,Great value for money. Steel body is sturdy.,price:positive;build:positive
+RV020,Zentro AirBuds Pro,1,Fit is loose around the waist. Audio crackles sometimes. Battery dies too fast.,fit:negative;sound:negative;battery:negative
+RV021,Pristine 5L Pressure Cooker,1,Lid gasket leaks steam. Overpriced for what you get.,build:negative;price:negative
+RV022,Anokhi Cotton Kurta,3,Paisa vasool product. Delivery bahut late aayi.,price:positive;delivery:negative
+RV023,Pulse Fit Smartwatch,3,"Build quality is solid, feels heavy. Heart rate readings are way off.",build:positive;accuracy:negative
+RV024,Zentro AirBuds Pro,1,Sound is tinny at high volume. Battery drains in half a day. Fit is loose around the waist.,sound:negative;battery:negative;fit:negative
+RV025,Pristine 5L Pressure Cooker,1,Lid gasket leaks steam.,build:negative
+RV026,Anokhi Cotton Kurta,3,Delivery bahut late aayi. Fits snugly and stays in during runs. Price thoda zyada hai.,delivery:negative;fit:positive;price:negative
+RV027,Pulse Fit Smartwatch,1,Lid gasket leaks steam. Step count doubles on bike rides. App is full of ads.,build:negative;accuracy:negative;app:negative
+RV028,Zentro AirBuds Pro,5,Fitting is perfect. Worth every rupee at this price.,fit:positive;price:positive
+RV029,Pristine 5L Pressure Cooker,5,Great value for money. Delivered a day early.,price:positive;delivery:positive
+RV030,Anokhi Cotton Kurta,4,Cotton fabric is soft and breathable.,fabric:positive
+RV031,Pulse Fit Smartwatch,4,Tracking is spot on.,accuracy:positive
+RV032,Zentro AirBuds Pro,5,Battery backup is excellent. Audio quality is superb.,battery:positive;sound:positive
+RV033,Pristine 5L Pressure Cooker,1,Food sticks to the bottom. Handle became loose in a month.,cooking:negative;build:negative
+RV034,Anokhi Cotton Kurta,5,Fabric feels premium. Delivered a day early. Worth every rupee at this price.,fabric:positive;delivery:positive;price:positive
+RV035,Pulse Fit Smartwatch,1,Battery dies too fast.,battery:negative
+RV036,Zentro AirBuds Pro,3,Sound is tinny at high volume. Delivery was quick and well packed.,sound:negative;delivery:positive
+RV037,Pristine 5L Pressure Cooker,1,Delivery was 4 days late. Too costly compared to offline shops.,delivery:negative;price:negative
+RV038,Anokhi Cotton Kurta,3,Colour faded after the first wash. Fitting is perfect. Too costly compared to offline shops.,fabric:negative;fit:positive;price:negative
+RV039,Pulse Fit Smartwatch,5,"Step count and heart rate are accurate. Build quality is solid, feels heavy. Great value for money.",accuracy:positive;build:positive;price:positive
+RV040,Zentro AirBuds Pro,3,Audio quality is superb. App keeps disconnecting. Battery drains in half a day.,sound:positive;app:negative;battery:negative
+RV041,Pristine 5L Pressure Cooker,3,Cooks dal in 3 whistles. Delivery bahut late aayi.,cooking:positive;delivery:negative
+RV042,Anokhi Cotton Kurta,3,Worth every rupee at this price. Fit is loose around the waist.,price:positive;fit:negative
+RV043,Pulse Fit Smartwatch,3,Battery drains in half a day. Tracking is spot on. Handle became loose in a month.,battery:negative;accuracy:positive;build:negative
+RV044,Zentro AirBuds Pro,1,App keeps disconnecting.,app:negative
+RV045,Pristine 5L Pressure Cooker,1,Whistle does not come properly.,cooking:negative
+RV046,Anokhi Cotton Kurta,3,Delivery ekdum fast thi. Fit is loose around the waist.,delivery:positive;fit:negative
+RV047,Pulse Fit Smartwatch,3,Worth every rupee at this price. Heart rate readings are way off. Battery drains in half a day.,price:positive;accuracy:negative;battery:negative
+RV048,Zentro AirBuds Pro,3,Fitting is perfect. Sound is tinny at high volume.,fit:positive;sound:negative

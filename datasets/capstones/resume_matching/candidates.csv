@@ -1,0 +1,33 @@
+candidate_id,applied_for,experience,skills,highlight,human_rating
+C01,J1,4 years,"SQL, Python, pandas, Power BI, A/B tests, BigQuery",Retail sales dashboards for 200 stores; presented to category heads,strong
+C02,J1,2 years,"SQL, Excel, Tableau",Marketing funnel reports for a D2C brand,medium
+C03,J1,3 years,"Python, pandas, statistics, Snowflake",Churn model for a telecom company; weekly business reviews,strong
+C04,J1,1 year,"Excel, basic SQL",MIS reports for a logistics firm,weak
+C05,J1,5 years,"Java, Spring",Backend services for a bank,weak
+C06,J1,3 years,"SQL, Power BI, DAX, Python",Category performance analytics for an online grocery company,strong
+C07,J1,2 years,"Google Analytics, Excel",Campaign reporting for an agency,weak
+C08,J1,3 years,"SQL, Tableau, statistics",Pricing analysis for an FMCG distributor; stakeholder workshops,medium
+C09,J2,5 years,"Java, Spring Boot, REST, PostgreSQL, Kafka, AWS",Payment reconciliation microservices handling 2 million transactions a day,strong
+C10,J2,3 years,"Java, Spring Boot, MySQL",Inventory APIs for a retail chain,medium
+C11,J2,4 years,"Node.js, MongoDB, React",Full-stack features for a SaaS startup,weak
+C12,J2,6 years,"Java, microservices, Kafka, Kubernetes, Oracle",Core banking integrations; led a team of 4,strong
+C13,J2,2 years,"Python, Django",Internal tools for an edtech firm,weak
+C14,J2,4 years,"Java, Spring Boot, REST, SQL Server, Azure",Insurance policy administration APIs,medium
+C15,J2,3 years,"Java, Spring Boot, REST, PostgreSQL, Docker",Order management service for a food delivery company,strong
+C16,J2,1 year,"Java, Hibernate",Graduate trainee projects,weak
+C17,J3,2 years,"Google Ads, Meta Ads, GA4, content calendars, SEO",Ran Rs 40 lakh monthly ad spend for a D2C skincare brand,strong
+C18,J3,1 year,"Instagram content, Canva",Social media posts for a cafe chain,weak
+C19,J3,3 years,"Meta Ads, GA4, email marketing (Mailchimp)",Performance marketing for an FMCG snacks brand,strong
+C20,J3,2 years,"SEO, blogging, WordPress",Organic traffic growth for a travel blog,medium
+C21,J3,4 years,"Brand management, ATL campaigns",TV and print campaigns for a paint company,medium
+C22,J3,1 year,"Google Ads, GA4",Search campaigns for an online education startup,medium
+C23,J3,2 years,"Sales, field marketing",Retail activations for a mobile brand,weak
+C24,J3,3 years,"Google Ads, Meta Ads, GA4, Shopify",Scaled a D2C home decor brand's ROAS from 2.1 to 3.4,strong
+C25,J4,6 years,"Employee relations, performance management, HR policies, labour law, SAP SuccessFactors","HRBP for a 1,200-employee manufacturing plant",strong
+C26,J4,4 years,"Recruitment, onboarding",Campus hiring for an IT services company,weak
+C27,J4,5 years,"Performance management, HR analytics, Workday",HRBP for sales teams of an FMCG company,strong
+C28,J4,8 years,"Industrial relations, labour law, union negotiations",Plant HR head for an auto components maker,strong
+C29,J4,3 years,"Payroll, compliance (PF, ESI)",Payroll for 800 employees,medium
+C30,J4,4 years,"Employee engagement, HR policies",HR generalist for a hospital chain,medium
+C31,J4,2 years,Recruitment,Lateral hiring for a fintech,weak
+C32,J4,5 years,"Employee relations, HR policies, HRMS (Darwinbox)",HRBP for corporate functions of a cement company,medium
