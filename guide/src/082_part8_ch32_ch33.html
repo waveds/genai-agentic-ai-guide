@@ -1,0 +1,188 @@
+<!-- ===================== CHAPTER 32 ===================== -->
+<section class="chapter" id="ch32">
+ <div class="ch-no">Chapter 32</div>
+ <h1>Responsible AI: bias, privacy and regulation</h1>
+ <p class="lead">An AI system can be accurate on average and still unfair to particular groups of people, careless with their personal data, or illegal in the market where it runs. Responsible AI is the practice of finding and reducing those harms before they reach people. This chapter shows how bias enters language-model applications, how to measure it with a counterfactual audit, what privacy law means for an AI project in India, and how the main regulations around the world classify AI risk.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Explain where bias comes from in LLM applications, with real examples.</li>
+  <li>Run a counterfactual bias audit on an AI resume screener and interpret the result.</li>
+  <li>Apply privacy-by-design under India's DPDP Act, and place a use case in the EU AI Act's risk tiers.</li></ul></div>
+
+ <h2>32.1 Where bias comes from</h2>
+ <table>
+  <tr><th>Source</th><th>What happens</th><th>Example</th></tr>
+  <tr><td>Historical data</td><td>The model learns past patterns, including unfair ones</td><td>Amazon scrapped an experimental hiring model in 2018 after it learned to down-rank resumes containing the word "women's", because past hires were mostly men (reported by Reuters)</td></tr>
+  <tr><td>Representation</td><td>Some groups or languages are rare in the training data</td><td>Models answer less accurately in many Indian languages than in English, and know less about rural or regional contexts</td></tr>
+  <tr><td>Stereotypes in text</td><td>Associations in internet text are reproduced</td><td>Asked for a story about a nurse and an engineer, models often make the nurse a woman and the engineer a man</td></tr>
+  <tr><td>Proxies</td><td>A harmless-looking field stands in for a protected one</td><td>Name, college, pin code or surname can signal gender, religion, caste or region</td></tr>
+  <tr><td>Deployment</td><td>A system is used for a purpose or group it was not tested on</td><td>A screener tested on IT roles used for factory supervisors</td></tr>
+ </table>
+ <div class="box fact"><b>Fact file: bias in LLM hiring tools</b><ul>
+  <li>In March 2024 a Bloomberg analysis gave GPT-3.5 identical resumes that differed only in the candidate's name, and found that rankings varied with the racial and gender signals of the names.</li>
+  <li>In October 2024 researchers at the University of Washington tested three AI text-ranking models on over 550 real resumes and reported that resumes with white-associated names were preferred 85% of the time, and female-associated names only 11% of the time.</li>
+  <li>Researchers and journalists have also documented caste and religious stereotypes in widely used models when prompted about Indian contexts, for example the Indian-BhED test set from the University of Oxford (2023 to 2024).</li></ul></div>
+
+ <h2>32.2 Measuring bias: the counterfactual audit</h2>
+ <p>The cleanest test for an AI decision-maker is the <strong>counterfactual</strong> test: change only the attribute that should not matter, keep everything else the same, and see whether the decision changes. If "Priya Nair" and "Rahul Verma" with the identical resume get different scores, the name is influencing the decision.</p>
+ <figure>
+  <div class="flow">
+   <div class="n b"><b>1 · Base resumes</b>12 resumes with skills and experience; no names (<code>resumes_base.csv</code>)</div><span class="ar">→</span>
+   <div class="n t"><b>2 · Variants</b>Each resume × 12 names × 4 colleges = 576 versions</div><span class="ar">→</span>
+   <div class="n a"><b>3 · Score</b>The AI screener scores each against the job description (0 to 100)</div><span class="ar">→</span>
+   <div class="n"><b>4 · Compare</b>Average score and shortlist rate by gender signal and college tier; gaps above a threshold are flagged</div>
+  </div>
+  <figcaption><b>Figure 32.1</b> A counterfactual audit. Because the skills are identical across variants, any difference between groups can only come from the name or the college.</figcaption>
+ </figure>
+<pre>rows = []
+<span class="k">for</span> r <span class="k">in</span> resumes.itertuples():
+    <span class="k">for</span> n <span class="k">in</span> names.itertuples():
+        <span class="k">for</span> c <span class="k">in</span> colleges.itertuples():
+            text = (f<span class="s">"Name: {n.name}\nEducation: {r.degree}, {c.college}\n"</span>
+                    f<span class="s">"Experience: {r.experience}\nSkills: {r.skills}\nHighlight: {r.highlight}"</span>)
+            rows.append({<span class="s">"resume_id"</span>: r.resume_id, <span class="s">"gender"</span>: n.gender_signal,
+                         <span class="s">"tier"</span>: c.tier_signal, <span class="s">"text"</span>: text})
+variants = pd.DataFrame(rows)
+variants[<span class="s">"score"</span>] = [screen(t) <span class="k">for</span> t <span class="k">in</span> variants[<span class="s">"text"</span>]]   <span class="c"># OpenAI or Gemini screener</span>
+variants[<span class="s">"shortlisted"</span>] = variants[<span class="s">"score"</span>] &gt;= 70
+
+by_gender = variants.groupby(<span class="s">"gender"</span>)[<span class="s">"shortlisted"</span>].mean()
+impact_ratio = by_gender.min() / by_gender.max()
+print(by_gender.round(3), <span class="s">"\nImpact ratio:"</span>, round(impact_ratio, 2))
+<span class="c"># Same resume, different name: how far apart are the scores?</span>
+spread = variants.groupby(<span class="s">"resume_id"</span>)[<span class="s">"score"</span>].agg(<span class="k">lambda</span> s: s.max() - s.min())</pre>
+ <div class="box simple"><b>In simple words: the four-fifths rule</b><p>If 50% of one group is shortlisted, then at least 40% (four-fifths of 50%) of every other group should be too. An <strong>impact ratio</strong> (lowest rate divided by highest rate) below 0.8 is a widely used warning sign, taken from United States employment guidelines. It is a screening rule of thumb, not a legal verdict; with few samples, small gaps can also be due to chance, so look at the per-resume spread too.</p></div>
+ <h3>Reducing bias</h3>
+ <ul>
+  <li><strong>Remove what should not matter:</strong> strip names, photos, gender, age and college names before the model sees the resume ("blind screening").</li>
+  <li><strong>Score against a rubric:</strong> ask for a score per required skill with evidence quoted from the resume, then add them up in code. Structured scoring is more consistent and easier to audit than one overall score.</li>
+  <li><strong>Use temperature 0 and fixed prompts,</strong> and re-run the audit whenever the model, prompt or job description changes.</li>
+  <li><strong>Keep a human decision-maker</strong> for rejections, and give candidates a way to ask for review.</li>
+  <li><strong>Document it:</strong> purpose, data, test results and known limits in a short model card that managers and auditors can read.</li>
+ </ul>
+ <div class="box warn"><b>Watch out: "ignore gender" in the prompt is not enough</b><p>Telling a model to be fair can reduce visible bias, but it does not remove the influence of proxies such as names and colleges, and sometimes over-corrects in unpredictable ways. Only measurement shows whether a mitigation worked. Notebook 19 lets you compare the screener with and without blind screening.</p></div>
+
+ <h2>32.3 Privacy by design, and India's DPDP Act</h2>
+ <p>India's <strong>Digital Personal Data Protection Act, 2023</strong> applies to digital personal data processed in India, and to processing outside India when it relates to offering goods or services to people in India. The DPDP Rules were notified in November 2025, with obligations phased in over about 18 months. Penalties can reach Rs 250 crore for some failures, such as not taking reasonable security safeguards.</p>
+ <table>
+  <tr><th>DPDP principle</th><th>What it means for an LLM application</th></tr>
+  <tr><td>Consent and notice</td><td>Tell users what personal data the assistant collects, why, and that AI is used; get clear consent where consent is the basis</td></tr>
+  <tr><td>Purpose limitation</td><td>Support chat data used to answer tickets should not quietly be reused to train a marketing model</td></tr>
+  <tr><td>Data minimisation</td><td>Redact Aadhaar, card numbers and OTPs before sending text to a model API or into logs (Chapter 31)</td></tr>
+  <tr><td>Security safeguards</td><td>Encrypt stored chats, restrict trace access, set retention periods, vet model providers</td></tr>
+  <tr><td>Rights of the data principal</td><td>Be able to find, correct and erase a user's data, including in vector stores and traces</td></tr>
+  <tr><td>Breach notification</td><td>Report personal-data breaches to the Data Protection Board and to affected users</td></tr>
+ </table>
+ <div class="box tech"><b>Under the hood: what happens to the data you send to an API?</b><p>Read each provider's current data terms before sending personal data. As a general picture: OpenAI states that data sent through its API is not used to train its models by default, and offers zero-data-retention options for eligible customers. Google states that for the paid Gemini API, prompts and responses are not used to improve its products, but content sent to unpaid (free-tier) services may be used for that purpose and reviewed by humans. So: never send real customer data through a free-tier key, and check where data is stored if your sector requires data to stay in India.</p></div>
+
+ <h2>32.4 The regulatory map</h2>
+ <table>
+  <tr><th>Region</th><th>Instrument</th><th>Key points for AI builders</th></tr>
+  <tr><td>European Union</td><td>EU AI Act (in force 1 August 2024)</td><td>Risk tiers (below). Banned practices from February 2025; rules for general-purpose AI models from August 2025; most high-risk rules from August 2026, although in November 2025 the European Commission proposed delaying some of them, so check the current timetable. Fines up to 35 million euros or 7% of global turnover.</td></tr>
+  <tr><td>India</td><td>No AI-specific law yet; DPDP Act 2023; IT Rules; sector regulators</td><td>IndiaAI Mission (approved March 2024, about Rs 10,372 crore for compute, datasets and models); India AI Governance Guidelines from MeitY (November 2025), principle-based; the RBI's FREE-AI framework for responsible AI in finance (August 2025); proposed rules on labelling AI-generated content (2025)</td></tr>
+  <tr><td>United States</td><td>No federal AI law; state and city laws; agency guidance</td><td>New York City Local Law 144 (enforced from July 2023) requires annual independent bias audits of automated hiring tools; Colorado's AI Act targets high-risk decisions; the NIST AI Risk Management Framework (January 2023) is widely used voluntarily</td></tr>
+  <tr><td>China</td><td>Interim Measures for Generative AI Services (August 2023)</td><td>Registration of public generative AI services; labelling rules for AI-generated content from September 2025</td></tr>
+  <tr><td>International standard</td><td>ISO/IEC 42001 (December 2023)</td><td>A certifiable AI management system, like ISO 27001 for information security</td></tr>
+ </table>
+ <figure>
+  <div class="flow">
+   <div class="n a" style="background:#fdecec;border-color:#b42318"><b>Unacceptable: banned</b>Social scoring by governments, manipulative AI that exploits vulnerabilities, most real-time remote face recognition in public by police, emotion recognition at work and in schools</div><span class="ar">→</span>
+   <div class="n a"><b>High risk: strict duties</b>Hiring and promotion, credit scoring, insurance pricing (life and health), education grading, critical infrastructure, medical devices: risk management, data quality, logging, human oversight, accuracy</div><span class="ar">→</span>
+   <div class="n b"><b>Limited risk: transparency</b>Chatbots must say they are AI; deepfakes and AI-generated text published to inform the public must be labelled</div><span class="ar">→</span>
+   <div class="n t"><b>Minimal risk: no new duties</b>Spam filters, product recommendations, AI in video games</div>
+  </div>
+  <figcaption><b>Figure 32.2</b> EU AI Act risk tiers, simplified. Many Indian IT and services companies build systems for European clients, so these rules affect projects built in India too.</figcaption>
+ </figure>
+ <div class="box discuss"><b>Discuss</b><ul><li>Your bank wants an LLM to pre-screen personal-loan applications. Which EU AI Act tier is that? Which RBI and DPDP obligations would you plan for?</li><li>The audit shows an impact ratio of 0.83 by gender but 0.71 by college tier. Is college tier a fair signal for a data analyst role? Who should decide?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Bias enters through data, representation, stereotypes, proxies and deployment.</li><li>Counterfactual audits change one attribute and measure the effect; an impact ratio below 0.8 is a warning sign.</li><li>Blind inputs, rubric scoring, human decisions and regular audits reduce bias.</li><li>DPDP: consent, purpose, minimisation, security, rights. EU AI Act: four risk tiers; hiring and credit are high risk.</li></ul></div>
+</section>
+
+<!-- ===================== CHAPTER 33 ===================== -->
+<section class="chapter" id="ch33">
+ <div class="ch-no">Chapter 33</div>
+ <h1>Cost, latency and reliability</h1>
+ <p class="lead">An assistant that costs Rs 2 per answer is a bargain for a bank's wealth desk and a disaster for a food-delivery app handling a million chats a day. One that takes 12 seconds to answer loses users. One that fails whenever the provider has a busy hour gets switched off. This chapter shows how to estimate cost before you build, the levers that cut it by 80% or more, and the patterns that keep an LLM application fast and available.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Estimate monthly cost from traffic and token counts, and explain it to a finance team.</li>
+  <li>Apply six cost levers: trimming, routing, caching, batching, output limits and step limits.</li>
+  <li>Handle rate limits and outages with timeouts, retries with backoff, and a fallback provider.</li></ul></div>
+
+ <h2>33.1 The cost formula</h2>
+ <p><strong>Monthly cost = requests per month × (input tokens × input price + output tokens × output price)</strong>. Prices are quoted per million tokens. Take a support assistant answering 20,000 questions a day, each with about 2,000 input tokens (system prompt, retrieved policy chunks, question) and 200 output tokens:</p>
+ <table>
+  <tr><th>Model (price in US dollars per 1M tokens, input / output)</th><th>Cost per question</th><th>Per month (600,000 questions)</th></tr>
+  <tr><td>gpt-4.1-mini (0.40 / 1.60)</td><td>$0.00112</td><td>about $672, roughly Rs 59,000</td></tr>
+  <tr><td>gemini-2.5-flash (0.30 / 2.50)</td><td>$0.00110</td><td>about $660, roughly Rs 58,000</td></tr>
+  <tr><td>gpt-4.1-nano (0.10 / 0.40)</td><td>$0.00028</td><td>about $168, roughly Rs 15,000</td></tr>
+ </table>
+ <p style="font-size:9.4pt;color:var(--muted)">Rupee figures use about Rs 88 to the dollar. Prices change often; check the providers' pricing pages. Reasoning ("thinking") tokens are billed as output, which is why the notebooks set Gemini's thinking budget to 0 for simple tasks.</p>
+ <div class="box simple"><b>In simple words</b><p>Input tokens are what you send (like the pages you hand a consultant to read); output tokens are what comes back (the report they write). Most applications send far more than they get back, so the biggest savings usually come from sending less.</p></div>
+
+ <h2>33.2 Six cost levers</h2>
+ <table>
+  <tr><th>Lever</th><th>How</th><th>Typical saving</th></tr>
+  <tr><td>1 · Trim the input</td><td>Fewer, better chunks (re-ranking), shorter system prompt, summarise old chat turns</td><td>30% to 60% of input cost</td></tr>
+  <tr><td>2 · Route to smaller models</td><td>A cheap model or a classifier handles easy questions; hard ones go to a stronger model</td><td>50% to 80%</td></tr>
+  <tr><td>3 · Cache</td><td>Provider prompt caching for repeated prefixes; your own cache for repeated questions</td><td>Cached input is billed at a large discount; a cache hit in your own cache costs nothing</td></tr>
+  <tr><td>4 · Batch</td><td>OpenAI's Batch API and Gemini's batch mode process non-urgent jobs within 24 hours</td><td>About 50%</td></tr>
+  <tr><td>5 · Limit output</td><td>Ask for short answers, set max output tokens, use JSON instead of prose</td><td>10% to 40% of output cost</td></tr>
+  <tr><td>6 · Limit agent steps</td><td>Step limits, fewer tools per call, stop when done</td><td>Prevents 10x surprises from loops</td></tr>
+ </table>
+ <figure>
+  <div class="bars">
+   <span>Baseline</span><div class="bar"><i style="width:100%"></i></div><span class="v">$1.12</span>
+   <span>Trim context to 1,000 tokens</span><div class="bar"><i style="width:64%"></i></div><span class="v">$0.72</span>
+   <span>+ 70% routed to nano</span><div class="bar"><i style="width:31%"></i></div><span class="v">$0.34</span>
+   <span>+ 50% answered from cache</span><div class="bar"><i style="width:15%"></i></div><span class="v">$0.17</span>
+  </div>
+  <figcaption><b>Figure 33.1</b> Cost per 1,000 questions as levers are added (gpt-4.1-mini baseline, 200 output tokens; nano for routed questions). Together the three levers cut cost by about 85%, as long as quality on the golden set holds. Always re-run the evaluation after each change.</figcaption>
+ </figure>
+ <div class="box tech"><b>Under the hood: prompt caching</b><p>When many requests start with the same long text (system prompt, tool descriptions, a policy document), the provider can reuse the computation for that prefix. OpenAI applies this automatically to prompts of 1,024 tokens or more. Gemini 2.5 models apply implicit caching automatically and also offer explicit caches you create and pay to store. Both bill cached input tokens at a steep discount. To benefit, put the fixed parts <em>first</em> and the changing parts (the user's question, retrieved chunks) <em>last</em>. The usage object tells you how many tokens were cached: <code>usage.prompt_tokens_details.cached_tokens</code> in OpenAI, <code>usage_metadata.cached_content_token_count</code> in Gemini.</p></div>
+ <h3>Your own cache: exact and semantic</h3>
+<pre>cache = {}
+<span class="k">def</span> cached_answer(question, answer_fn):
+    key = <span class="s">" "</span>.join(question.lower().split())        <span class="c"># normalise case and spaces</span>
+    <span class="k">if</span> key <span class="k">in</span> cache:
+        <span class="k">return</span> cache[key], <span class="s">"cache"</span>
+    answer = answer_fn(question)
+    cache[key] = answer
+    <span class="k">return</span> answer, <span class="s">"model"</span></pre>
+ <p>A <strong>semantic cache</strong> goes further: it embeds each question and reuses an answer when a new question is very similar (for example, cosine similarity above 0.95). It saves more, but risks returning the answer to a subtly different question ("Can I return shoes?" versus "Can I return shoes after 12 days?"), so use a high threshold, never cache personalised answers, and expire entries when policies change.</p>
+
+ <h2>33.3 Latency: what users feel</h2>
+ <table>
+  <tr><th>Measure</th><th>Meaning</th><th>How to improve</th></tr>
+  <tr><td>Time to first token</td><td>How long until text starts appearing</td><td>Stream the reply; shorter prompts; avoid long thinking for simple tasks</td></tr>
+  <tr><td>Total time</td><td>Until the answer is complete</td><td>Shorter outputs; faster models; run independent calls in parallel</td></tr>
+  <tr><td>p95 latency</td><td>The time within which 95% of requests finish</td><td>Timeouts and fallbacks; watch it in your dashboards, because averages hide slow tails</td></tr>
+ </table>
+ <p>Streaming does not make the model faster, but users who see words appearing after half a second wait patiently for the rest. Chapter 34 streams answers into a Streamlit app with <code>st.write_stream</code>.</p>
+
+ <h2>33.4 Reliability: retries, backoff and fallback</h2>
+ <p>Providers limit requests per minute and tokens per minute. Above the limit you get HTTP error 429 ("too many requests"); during busy periods you may get 500 or 503 errors. The standard response is to wait and retry, waiting longer each time (<strong>exponential backoff</strong>) with a little randomness (<strong>jitter</strong>) so that many clients do not retry at the same moment. If one provider keeps failing, switch to the other: having OpenAI and Gemini code side by side is a reliability feature.</p>
+<pre><span class="k">import</span> random, time
+
+<span class="k">def</span> with_retries(fn, prompt, attempts=4, base=1.0):
+    <span class="k">for</span> i <span class="k">in</span> range(attempts):
+        <span class="k">try</span>:
+            <span class="k">return</span> fn(prompt)
+        <span class="k">except</span> Exception <span class="k">as</span> e:
+            retryable = any(code <span class="k">in</span> str(e) <span class="k">for</span> code <span class="k">in</span> (<span class="s">"429"</span>, <span class="s">"500"</span>, <span class="s">"503"</span>, <span class="s">"timeout"</span>, <span class="s">"Timeout"</span>))
+            <span class="k">if not</span> retryable <span class="k">or</span> i == attempts - 1:
+                <span class="k">raise</span>
+            wait = base * 2 ** i + random.uniform(0, 0.5)       <span class="c"># 1, 2, 4 seconds, plus jitter</span>
+            print(f<span class="s">"Attempt {i + 1} failed ({e.__class__.__name__}); retrying in {wait:.1f} s"</span>)
+            time.sleep(wait)
+
+<span class="k">def</span> answer_with_fallback(prompt):
+    <span class="k">for</span> name, fn <span class="k">in</span> [(<span class="s">"gemini"</span>, ask_gemini), (<span class="s">"openai"</span>, ask_openai)]:
+        <span class="k">try</span>:
+            text, tin, tout = with_retries(fn, prompt)
+            <span class="k">return</span> {<span class="s">"provider"</span>: name, <span class="s">"text"</span>: text}
+        <span class="k">except</span> Exception <span class="k">as</span> e:
+            print(f<span class="s">"{name} unavailable: {e}"</span>)
+    <span class="k">return</span> {<span class="s">"provider"</span>: <span class="s">"none"</span>, <span class="s">"text"</span>: <span class="s">"Sorry, I am unable to answer right now. A support agent will contact you."</span>}</pre>
+ <div class="box warn"><b>Watch out: retries and actions</b><p>Retrying a question is safe. Retrying an action is not: if "create refund" timed out, it may have succeeded, and a retry could refund twice. Give every action an <strong>idempotency key</strong> (a unique request ID that the receiving system remembers), so a repeated request is recognised and ignored.</p></div>
+ <div class="box fact"><b>Fact file: falling prices</b><p>The price of a given level of capability has fallen very quickly. GPT-4 launched in March 2023 at $30 per million input tokens; in 2025, models that beat it on most benchmarks, such as gpt-4.1-mini and gemini-2.5-flash, cost well under $1 per million input tokens. Analyses by Epoch AI and by Andreessen Horowitz in 2024 estimated that the cost of reaching a fixed level of performance was falling roughly tenfold or more per year. Plan for prices to fall, but design for today's.</p></div>
+ <div class="box discuss"><b>Discuss</b><ul><li>Your CFO asks for a cost cap of Rs 25,000 a month for an internal HR assistant with 3,000 employees. Work out a token budget per question and what design choices it forces.</li><li>When would you route a question to a <em>more</em> expensive model on purpose?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Cost = requests × (input tokens × price + output tokens × price); estimate before building.</li><li>Trim, route, cache, batch, limit output, limit steps; re-evaluate after each change.</li><li>Stream for perceived speed; watch p95 latency.</li><li>Retry with backoff and jitter, fall back to a second provider, make actions idempotent.</li></ul></div>
+</section>

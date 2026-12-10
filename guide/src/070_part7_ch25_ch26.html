@@ -1,0 +1,303 @@
+<section class="part" id="part7">
+ <div class="pn">Part 7</div>
+ <h1>Agentic AI</h1>
+ <p>An assistant answers. An agent gets things done: it decides which steps to take, uses tools, checks its own results and keeps going until the goal is met or it asks a human for help. This part explains when an agent is the right design (often it is not), builds agents step by step with LangGraph, puts several agents to work together with AutoGen, and shows the no-code and coding agents that professionals are already using every day.</p>
+ <ol start="25"><li>What makes an AI agent, and when to build one</li><li>LangGraph fundamentals: state, nodes and edges</li><li>Project: the autonomous retail data analyst</li><li>Multi-agent systems with AutoGen</li><li>No-code agents with Make.com, and coding agents such as Claude Code</li></ol>
+</section>
+
+<!-- ===================== CHAPTER 25 ===================== -->
+<section class="chapter" id="ch25">
+ <div class="ch-no">Chapter 25</div>
+ <h1>What makes an AI agent, and when to build one</h1>
+ <p class="lead">"Agent" is the most over-used word in AI. In this guide an <strong>agent</strong> is a system in which a language model decides, step by step, what to do next: which tool to call, with which inputs, and when the job is finished. Everything else, however clever, is a <strong>workflow</strong>: a path that you, the developer, fixed in code. Knowing the difference saves money, time and a great deal of debugging.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Explain the difference between a chatbot, a workflow and an agent, with examples.</li>
+  <li>Name the five building blocks of an agent and the five common workflow patterns.</li>
+  <li>Decide whether a business problem needs an agent at all, and how much autonomy to give it.</li></ul></div>
+
+ <h2>25.1 From chatbot to agent: a ladder of autonomy</h2>
+ <figure>
+  <div class="flow">
+   <div class="n"><b>Level 0 · Chatbot</b>Answers from its training. "What is a mutual fund?"</div><span class="ar">→</span>
+   <div class="n b"><b>Level 1 · RAG assistant</b>Answers from your documents. "What is our refund policy?"</div><span class="ar">→</span>
+   <div class="n b"><b>Level 2 · Workflow</b>Fixed steps you wrote: classify → retrieve → draft → check.</div><span class="ar">→</span>
+   <div class="n t"><b>Level 3 · Tool-using agent</b>The model picks tools in a loop until done (Chapter 24).</div><span class="ar">→</span>
+   <div class="n a"><b>Level 4 · Multi-agent</b>Several specialised agents plan, work and review together.</div>
+  </div>
+  <figcaption><b>Figure 25.1</b> Each step up the ladder gives the model more control over the path. More control means more flexibility, but also more cost, more delay and more ways to fail. Climb only as high as the problem needs.</figcaption>
+ </figure>
+ <div class="box simple"><b>In simple words</b><p>A workflow is a train: it runs on tracks you laid, stop by stop. An agent is a taxi driver: you give the destination, and the driver chooses the route, takes a detour when there is traffic, and phones you if the address is wrong. Taxis are flexible, but you would not use one to run a metro line that carries the same route a million times a day.</p></div>
+
+ <h2>25.2 The five building blocks of an agent</h2>
+ <table>
+  <tr><th>Block</th><th>What it does</th><th>In code</th></tr>
+  <tr><td><strong>Model (the brain)</strong></td><td>Reads the goal and the situation, decides the next step</td><td>gpt-4.1-mini, gemini-2.5-flash, or a reasoning model for hard planning</td></tr>
+  <tr><td><strong>Tools (the hands)</strong></td><td>Act in the world: look up data, calculate, search, send</td><td>Python functions described with JSON Schema (Chapter 23), or MCP servers</td></tr>
+  <tr><td><strong>Memory</strong></td><td>Short-term: the steps so far. Long-term: facts about the user or past tasks</td><td>A message list or state object; a database or vector store for long-term</td></tr>
+  <tr><td><strong>Planning and control loop</strong></td><td>Think, act, observe, repeat; stop when done or when the step limit is hit</td><td>The ReAct loop (Chapter 24), or a LangGraph graph</td></tr>
+  <tr><td><strong>Guardrails and humans</strong></td><td>Limit what the agent may do; ask a person before risky actions</td><td>Permission checks, approval steps, budgets, logs (Part 8)</td></tr>
+ </table>
+
+ <h2>25.3 Five workflow patterns to try before an agent</h2>
+ <p>In December 2024 Anthropic published "Building effective agents", a widely read summary of what worked across dozens of customer projects. Its main advice: start with the simplest solution, and use these well-understood patterns before reaching for a fully autonomous agent.</p>
+ <figure>
+  <svg viewBox="0 0 660 300" role="img" aria-label="Five workflow patterns: prompt chaining, routing, parallelisation, orchestrator-workers, evaluator-optimiser">
+   <g font-family="Inter Tight, Arial" font-size="10.5">
+   <defs><marker id="a25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#5b6474"/></marker></defs>
+   <text x="10" y="20" font-size="12" font-weight="800" fill="#1d4e89">1 · Prompt chaining</text>
+   <rect x="10" y="30" width="70" height="28" rx="6" fill="#e6eef8" stroke="#1d4e89"/><text x="20" y="48">Outline</text>
+   <rect x="110" y="30" width="70" height="28" rx="6" fill="#e6eef8" stroke="#1d4e89"/><text x="120" y="48">Check</text>
+   <rect x="210" y="30" width="70" height="28" rx="6" fill="#e6eef8" stroke="#1d4e89"/><text x="220" y="48">Write</text>
+   <line x1="80" y1="44" x2="108" y2="44" stroke="#5b6474" marker-end="url(#a25)"/><line x1="180" y1="44" x2="208" y2="44" stroke="#5b6474" marker-end="url(#a25)"/>
+   <text x="350" y="20" font-size="12" font-weight="800" fill="#0f766e">2 · Routing</text>
+   <rect x="350" y="45" width="70" height="28" rx="6" fill="#e3f3f1" stroke="#0f766e"/><text x="358" y="63">Classify</text>
+   <rect x="470" y="25" width="85" height="22" rx="6" fill="#fff" stroke="#0f766e"/><text x="478" y="40">Refund flow</text>
+   <rect x="470" y="50" width="85" height="22" rx="6" fill="#fff" stroke="#0f766e"/><text x="478" y="65">Delivery flow</text>
+   <rect x="470" y="75" width="85" height="22" rx="6" fill="#fff" stroke="#0f766e"/><text x="478" y="90">Human agent</text>
+   <line x1="420" y1="59" x2="468" y2="36" stroke="#5b6474" marker-end="url(#a25)"/><line x1="420" y1="59" x2="468" y2="61" stroke="#5b6474" marker-end="url(#a25)"/><line x1="420" y1="59" x2="468" y2="86" stroke="#5b6474" marker-end="url(#a25)"/>
+   <text x="10" y="125" font-size="12" font-weight="800" fill="#a15c07">3 · Parallelisation</text>
+   <rect x="10" y="150" width="60" height="28" rx="6" fill="#fcf1df" stroke="#a15c07"/><text x="18" y="168">Input</text>
+   <rect x="110" y="132" width="104" height="20" rx="5" fill="#fff" stroke="#a15c07"/><text x="116" y="146">Check tone</text>
+   <rect x="110" y="156" width="104" height="20" rx="5" fill="#fff" stroke="#a15c07"/><text x="116" y="170">Check facts</text>
+   <rect x="110" y="180" width="104" height="20" rx="5" fill="#fff" stroke="#a15c07"/><text x="116" y="194">Check compliance</text>
+   <rect x="240" y="150" width="56" height="28" rx="6" fill="#fcf1df" stroke="#a15c07"/><text x="248" y="168">Merge</text>
+   <line x1="70" y1="164" x2="108" y2="142" stroke="#5b6474" marker-end="url(#a25)"/><line x1="70" y1="164" x2="108" y2="166" stroke="#5b6474" marker-end="url(#a25)"/><line x1="70" y1="164" x2="108" y2="190" stroke="#5b6474" marker-end="url(#a25)"/>
+   <line x1="214" y1="142" x2="238" y2="160" stroke="#5b6474" marker-end="url(#a25)"/><line x1="214" y1="166" x2="238" y2="166" stroke="#5b6474" marker-end="url(#a25)"/><line x1="214" y1="190" x2="238" y2="172" stroke="#5b6474" marker-end="url(#a25)"/>
+   <text x="350" y="125" font-size="12" font-weight="800" fill="#6d28d9">4 · Orchestrator-workers</text>
+   <rect x="350" y="150" width="85" height="28" rx="6" fill="#f1ecfb" stroke="#6d28d9"/><text x="358" y="168">Orchestrator</text>
+   <rect x="480" y="132" width="90" height="20" rx="5" fill="#fff" stroke="#6d28d9"/><text x="486" y="146">Worker: data</text>
+   <rect x="480" y="156" width="90" height="20" rx="5" fill="#fff" stroke="#6d28d9"/><text x="486" y="170">Worker: chart</text>
+   <rect x="480" y="180" width="90" height="20" rx="5" fill="#fff" stroke="#6d28d9"/><text x="486" y="194">Worker: write-up</text>
+   <line x1="435" y1="164" x2="478" y2="142" stroke="#5b6474" marker-end="url(#a25)"/><line x1="435" y1="164" x2="478" y2="166" stroke="#5b6474" marker-end="url(#a25)"/><line x1="435" y1="164" x2="478" y2="190" stroke="#5b6474" marker-end="url(#a25)"/>
+   <text x="590" y="168" font-size="9.5" fill="#5b6474">decided at</text><text x="590" y="180" font-size="9.5" fill="#5b6474">run time</text>
+   <text x="10" y="235" font-size="12" font-weight="800" fill="#b42318">5 · Evaluator-optimiser</text>
+   <rect x="10" y="250" width="90" height="30" rx="6" fill="#fdecec" stroke="#b42318"/><text x="20" y="269">Writer drafts</text>
+   <rect x="170" y="250" width="100" height="30" rx="6" fill="#fdecec" stroke="#b42318"/><text x="178" y="269">Critic scores</text>
+   <line x1="100" y1="258" x2="168" y2="258" stroke="#5b6474" marker-end="url(#a25)"/><path d="M170 275 C 140 295, 130 295, 102 275" fill="none" stroke="#5b6474" marker-end="url(#a25)"/>
+   <text x="112" y="297" font-size="9.5" fill="#5b6474">feedback, until good enough</text>
+   <rect x="300" y="250" width="70" height="30" rx="6" fill="#fff" stroke="#b42318"/><text x="310" y="269">Publish</text><line x1="270" y1="265" x2="298" y2="265" stroke="#5b6474" marker-end="url(#a25)"/>
+   </g>
+  </svg>
+  <figcaption><b>Figure 25.2</b> The five patterns. In patterns 1 to 3 you fix the path in code. In pattern 4 a model decides the sub-tasks at run time. Pattern 5 adds a review loop. A true agent is pattern 4 or 5 repeated with tools, until the goal is reached.</figcaption>
+ </figure>
+ <table>
+  <tr><th>Pattern</th><th>Use it when</th><th>Industry example</th></tr>
+  <tr><td>Prompt chaining</td><td>The task splits into fixed steps, each easier than the whole</td><td>FMCG: draft product copy → check FSSAI claims → translate to Hindi and Tamil</td></tr>
+  <tr><td>Routing</td><td>Inputs fall into types that need different handling</td><td>Banking: card block requests to a fast path, disputes to a human queue</td></tr>
+  <tr><td>Parallelisation</td><td>Independent checks or several opinions (voting) help</td><td>Cybersecurity: three prompts each look for a different attack pattern in a log</td></tr>
+  <tr><td>Orchestrator-workers</td><td>You cannot know the sub-tasks in advance</td><td>Finance: "Explain why margin fell this quarter" needs different data each time</td></tr>
+  <tr><td>Evaluator-optimiser</td><td>Clear quality criteria exist and revision improves results</td><td>Marketing: writer and compliance critic iterate on a fixed-deposit ad</td></tr>
+ </table>
+ <p>Notebook 15 implements all five patterns in plain Python with both OpenAI and Gemini, so you can see that none of them needs a framework. Here is routing, the most common one:</p>
+ <div class="pair">
+  <div><div class="lab">OpenAI</div><pre>ROUTES = [<span class="s">"refund"</span>, <span class="s">"delivery"</span>, <span class="s">"fraud"</span>, <span class="s">"other"</span>]
+<span class="k">def</span> route_openai(message):
+    text, _, _ = ask_openai(message,
+        system=<span class="s">"Classify the customer message as one of "</span>
+               + <span class="s">", "</span>.join(ROUTES) + <span class="s">". Reply with the label only."</span>,
+        temperature=0)
+    label = text.strip().lower()
+    <span class="k">return</span> label <span class="k">if</span> label <span class="k">in</span> ROUTES <span class="k">else</span> <span class="s">"other"</span>
+
+HANDLERS = {<span class="s">"refund"</span>: refund_flow, <span class="s">"delivery"</span>: delivery_flow,
+            <span class="s">"fraud"</span>: send_to_human, <span class="s">"other"</span>: general_answer}
+msg = <span class="s">"Someone used my card on order SE10267!"</span>
+HANDLERS[route_openai(msg)](msg)</pre></div>
+  <div><div class="lab">Gemini</div><pre>ROUTES = [<span class="s">"refund"</span>, <span class="s">"delivery"</span>, <span class="s">"fraud"</span>, <span class="s">"other"</span>]
+<span class="k">def</span> route_gemini(message):
+    text, _, _ = ask_gemini(message,
+        system=<span class="s">"Classify the customer message as one of "</span>
+               + <span class="s">", "</span>.join(ROUTES) + <span class="s">". Reply with the label only."</span>,
+        temperature=0)
+    label = text.strip().lower()
+    <span class="k">return</span> label <span class="k">if</span> label <span class="k">in</span> ROUTES <span class="k">else</span> <span class="s">"other"</span>
+
+HANDLERS = {<span class="s">"refund"</span>: refund_flow, <span class="s">"delivery"</span>: delivery_flow,
+            <span class="s">"fraud"</span>: send_to_human, <span class="s">"other"</span>: general_answer}
+msg = <span class="s">"Someone used my card on order SE10267!"</span>
+HANDLERS[route_gemini(msg)](msg)</pre></div>
+ </div>
+ <div class="box tech"><b>Under the hood: the safe fallback</b><p>The line <code>label if label in ROUTES else "other"</code> matters. A model occasionally replies "Refund." or "This is a fraud case". Never let free text pick a code path directly: compare against an allowed list and fall back to a safe default. Structured outputs with an enum (Chapter 7) make this even more reliable.</p></div>
+
+ <h2>25.4 Should this be an agent? A decision checklist</h2>
+ <table>
+  <tr><th>Question</th><th>If yes</th></tr>
+  <tr><td>Can you write the steps down in advance?</td><td>Use a workflow. It is cheaper, faster and easier to test.</td></tr>
+  <tr><td>Does the path change a lot from one request to the next?</td><td>An agent may help.</td></tr>
+  <tr><td>Is a wrong action expensive or irreversible (money, legal, safety)?</td><td>Keep a human approval step, whatever you build.</td></tr>
+  <tr><td>Can you check the result automatically (tests pass, numbers reconcile)?</td><td>Agents work best where success is checkable, which is why coding agents took off first.</td></tr>
+  <tr><td>Is the task worth 10 to 50 model calls?</td><td>Agents use many calls per task. Do the cost sum (Chapter 33) before you build.</td></tr>
+ </table>
+ <div class="box fact"><b>Fact file: agents in 2025 and 2026</b><ul>
+  <li><strong>Frameworks:</strong> LangGraph (January 2024, version 1.0 in October 2025), Microsoft AutoGen (2023, rewritten as version 0.4 in January 2025), CrewAI (2024), the OpenAI Agents SDK (March 2025), Google's Agent Development Kit (April 2025) and the Microsoft Agent Framework (preview October 2025, which brings AutoGen and Semantic Kernel together).</li>
+  <li><strong>Standards:</strong> the Model Context Protocol for connecting agents to tools and data (Anthropic, November 2024), and the Agent2Agent protocol for agents to talk to each other (Google, April 2025, handed to the Linux Foundation in June 2025).</li>
+  <li><strong>Capability:</strong> the research group METR reported in March 2025 that the length of tasks AI agents can complete on their own (measured by how long the task takes a human expert) had been doubling roughly every seven months since 2019.</li>
+  <li><strong>Reality check:</strong> in June 2025 Gartner predicted that over 40% of agentic AI projects will be cancelled by the end of 2027 because of rising costs, unclear business value or weak risk controls, and warned of "agent washing": relabelling ordinary chatbots and automation as agents.</li></ul></div>
+ <div class="box warn"><b>Watch out: errors multiply</b><p>If each step of an agent is right 95% of the time, a 10-step task is fully right only about 60% of the time (0.95 multiplied by itself 10 times). This is why good agents keep steps few, check their own work, and hand over to a human when unsure.</p></div>
+ <div class="box discuss"><b>Discuss</b><ul><li>Pick a process in your own work. Which of the five patterns fits it? Does it need an agent at all?</li><li>A vendor sells you an "autonomous AI agent" for invoice processing. What three questions would you ask to check whether it is really a workflow?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Agent: the model chooses the path. Workflow: you chose it in code.</li><li>Building blocks: model, tools, memory, control loop, guardrails.</li><li>Try chaining, routing, parallelisation, orchestrator-workers and evaluator-optimiser first.</li><li>Use agents where the path varies and success is checkable; keep humans on risky steps.</li></ul></div>
+</section>
+
+<!-- ===================== CHAPTER 26 ===================== -->
+<section class="chapter" id="ch26">
+ <div class="ch-no">Chapter 26</div>
+ <h1>LangGraph fundamentals: state, nodes and edges</h1>
+ <p class="lead">The ReAct loop in Chapter 24 was a <code>while</code> loop you wrote by hand. That is fine for one agent with four tools. Once you need branches, retries, human approval, saved conversations and several agents, the loop gets messy. <strong>LangGraph</strong>, from the LangChain team, lets you draw the agent as a graph: boxes (nodes) that do work, arrows (edges) that decide what happens next, and a shared notebook (state) that every box can read and update.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Define a state, write nodes as plain Python functions, and connect them with normal and conditional edges.</li>
+  <li>Build a support-ticket graph that routes, loops and stops, using either OpenAI or Gemini.</li>
+  <li>Save conversations with a checkpointer and pause for human approval with <code>interrupt</code>.</li></ul></div>
+
+ <h2>26.1 The four ideas</h2>
+ <table>
+  <tr><th>Idea</th><th>Plain meaning</th><th>In LangGraph</th></tr>
+  <tr><td><strong>State</strong></td><td>A shared form that travels through the graph. Each box fills in some fields.</td><td>A <code>TypedDict</code>: a dictionary whose keys and value types you declare</td></tr>
+  <tr><td><strong>Node</strong></td><td>One step of work: call a model, run a tool, check a rule</td><td>A Python function that takes the state and returns only the fields it changed</td></tr>
+  <tr><td><strong>Edge</strong></td><td>"After this, go there"</td><td><code>add_edge("a", "b")</code></td></tr>
+  <tr><td><strong>Conditional edge</strong></td><td>"After this, go there <em>if</em> ..."</td><td><code>add_conditional_edges("a", choose_next)</code>, where your function returns the next node's name</td></tr>
+ </table>
+ <div class="box simple"><b>In simple words</b><p>Think of a bank loan file moving between desks. The file is the <strong>state</strong>. Each desk (KYC check, credit score, approval) is a <strong>node</strong> that reads the file and adds a stamp. The office rules ("if the credit score is below 650, send it to the senior manager") are the <strong>edges</strong>. LangGraph is the office layout.</p></div>
+ <div class="box tech"><b>Python you need: TypedDict and Annotated</b><p><code>class TicketState(TypedDict): text: str</code> declares that the state is a dictionary with a key <code>"text"</code> holding a string. It is still an ordinary dictionary; the declaration only documents it and helps tools catch mistakes. <code>Annotated[list, add_messages]</code> attaches extra information to a type: here it tells LangGraph to <em>append</em> new messages to the list instead of replacing it. That function is called a <strong>reducer</strong>.</p></div>
+
+ <h2>26.2 Your first graph: a ticket triage line</h2>
+ <figure>
+  <svg viewBox="0 -22 640 232" role="img" aria-label="Ticket graph: START to classify; conditional edge to draft_reply or escalate; draft_reply to check; check loops back to draft_reply or goes to END">
+   <g font-family="Inter Tight, Arial" font-size="11">
+   <defs><marker id="a26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#5b6474"/></marker></defs>
+   <circle cx="35" cy="100" r="24" fill="#eef0f3" stroke="#5b6474"/><text x="18" y="104" font-weight="700">START</text>
+   <rect x="95" y="80" width="105" height="40" rx="8" fill="#e6eef8" stroke="#1d4e89"/><text x="118" y="104" font-weight="700">classify</text>
+   <rect x="265" y="25" width="115" height="40" rx="8" fill="#e3f3f1" stroke="#0f766e"/><text x="282" y="49" font-weight="700">draft_reply</text>
+   <rect x="265" y="140" width="115" height="40" rx="8" fill="#fdecec" stroke="#b42318"/><text x="290" y="164" font-weight="700">escalate</text>
+   <rect x="440" y="25" width="95" height="40" rx="8" fill="#fcf1df" stroke="#a15c07"/><text x="466" y="49" font-weight="700">check</text>
+   <circle cx="600" cy="100" r="24" fill="#eef0f3" stroke="#5b6474"/><text x="587" y="104" font-weight="700">END</text>
+   <line x1="59" y1="100" x2="93" y2="100" stroke="#5b6474" marker-end="url(#a26)"/>
+   <line x1="200" y1="92" x2="263" y2="50" stroke="#5b6474" stroke-dasharray="5 3" marker-end="url(#a26)"/><text x="196" y="62" font-size="9.5" fill="#0f766e">normal</text>
+   <line x1="200" y1="110" x2="263" y2="155" stroke="#5b6474" stroke-dasharray="5 3" marker-end="url(#a26)"/><text x="190" y="150" font-size="9.5" fill="#b42318">urgent / fraud</text>
+   <line x1="380" y1="45" x2="438" y2="45" stroke="#5b6474" marker-end="url(#a26)"/>
+   <path d="M480 25 C 470 -5, 340 -5, 330 23" fill="none" stroke="#5b6474" stroke-dasharray="5 3" marker-end="url(#a26)"/><text x="360" y="-6" font-size="9.5" fill="#a15c07">fails check (max 2 tries)</text>
+   <line x1="535" y1="55" x2="580" y2="85" stroke="#5b6474" stroke-dasharray="5 3" marker-end="url(#a26)"/><text x="548" y="62" font-size="9.5">passes</text>
+   <line x1="380" y1="160" x2="578" y2="108" stroke="#5b6474" marker-end="url(#a26)"/>
+   </g>
+  </svg>
+  <figcaption><b>Figure 26.1</b> A graph with a branch (classify) and a loop (check back to draft_reply). Dashed arrows are conditional edges. The loop has a limit, so it can never run forever.</figcaption>
+ </figure>
+<pre><span class="k">from</span> typing <span class="k">import</span> TypedDict
+<span class="k">from</span> langgraph.graph <span class="k">import</span> StateGraph, START, END
+
+<span class="k">class</span> TicketState(TypedDict):
+    text: str           <span class="c"># the customer's message</span>
+    category: str       <span class="c"># filled by classify</span>
+    draft: str          <span class="c"># filled by draft_reply</span>
+    attempts: int       <span class="c"># how many drafts so far</span>
+    approved: bool      <span class="c"># filled by check</span>
+
+<span class="k">def</span> classify(state):
+    label = llm.invoke(<span class="s">"Label this message as normal, urgent or fraud. One word.\n"</span>
+                       + state[<span class="s">"text"</span>]).content.strip().lower()
+    <span class="k">return</span> {<span class="s">"category"</span>: label <span class="k">if</span> label <span class="k">in</span> (<span class="s">"normal"</span>, <span class="s">"urgent"</span>, <span class="s">"fraud"</span>) <span class="k">else</span> <span class="s">"urgent"</span>}
+
+<span class="k">def</span> draft_reply(state):
+    reply = llm.invoke(<span class="s">"Write a polite 3-sentence reply to: "</span> + state[<span class="s">"text"</span>]).content
+    <span class="k">return</span> {<span class="s">"draft"</span>: reply, <span class="s">"attempts"</span>: state.get(<span class="s">"attempts"</span>, 0) + 1}
+
+<span class="k">def</span> check(state):
+    ok = len(state[<span class="s">"draft"</span>].split()) &lt; 90 <span class="k">and</span> <span class="s">"guarantee"</span> <span class="k">not in</span> state[<span class="s">"draft"</span>].lower()
+    <span class="k">return</span> {<span class="s">"approved"</span>: ok}
+
+<span class="k">def</span> escalate(state):
+    <span class="k">return</span> {<span class="s">"draft"</span>: <span class="s">"Your case has been passed to a senior specialist who will call you within 2 hours."</span>}
+</pre>
+ <p>The two routing functions below are plain Python. Each returns the <em>name</em> of the next node (or <code>END</code>). Then we register the nodes, connect them and compile:</p>
+<pre><span class="k">def</span> after_classify(state):            <span class="c"># returns the NAME of the next node</span>
+    <span class="k">return</span> <span class="s">"draft_reply"</span> <span class="k">if</span> state[<span class="s">"category"</span>] == <span class="s">"normal"</span> <span class="k">else</span> <span class="s">"escalate"</span>
+
+<span class="k">def</span> after_check(state):
+    <span class="k">if</span> state[<span class="s">"approved"</span>] <span class="k">or</span> state[<span class="s">"attempts"</span>] &gt;= 2:
+        <span class="k">return</span> END
+    <span class="k">return</span> <span class="s">"draft_reply"</span>
+
+builder = StateGraph(TicketState)
+<span class="k">for</span> name, fn <span class="k">in</span> [(<span class="s">"classify"</span>, classify), (<span class="s">"draft_reply"</span>, draft_reply),
+                 (<span class="s">"check"</span>, check), (<span class="s">"escalate"</span>, escalate)]:
+    builder.add_node(name, fn)
+builder.add_edge(START, <span class="s">"classify"</span>)
+builder.add_conditional_edges(<span class="s">"classify"</span>, after_classify)
+builder.add_edge(<span class="s">"draft_reply"</span>, <span class="s">"check"</span>)
+builder.add_conditional_edges(<span class="s">"check"</span>, after_check)
+builder.add_edge(<span class="s">"escalate"</span>, END)
+graph = builder.compile()
+
+result = graph.invoke({<span class="s">"text"</span>: <span class="s">"My parcel is 3 days late, any update?"</span>})
+print(result[<span class="s">"category"</span>], result[<span class="s">"attempts"</span>], result[<span class="s">"draft"</span>])</pre>
+ <p>Notice three things. Each node returns <em>only the fields it changed</em>; LangGraph merges them into the state. The routing functions are plain Python, so they are fast, free and easy to test. And the model only appears inside nodes, so switching provider is one line:</p>
+ <div class="pair">
+  <div><div class="lab">OpenAI</div><pre><span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+llm = ChatOpenAI(model=OPENAI_MODEL,
+                 api_key=OPENAI_API_KEY,
+                 temperature=0)</pre></div>
+  <div><div class="lab">Gemini</div><pre><span class="k">from</span> langchain_google_genai <span class="k">import</span> ChatGoogleGenerativeAI
+llm = ChatGoogleGenerativeAI(model=GEMINI_MODEL,
+        google_api_key=GEMINI_API_KEY,
+        temperature=0, thinking_budget=0)</pre></div>
+ </div>
+ <div class="box try"><b>Try it</b><p>In Notebook 15, run the graph with <code>graph.stream(inputs, stream_mode="updates")</code> instead of <code>invoke</code>. You will see each node's update as it happens: perfect for debugging and for showing progress in a user interface. Then print <code>graph.get_graph().draw_mermaid()</code> to get a diagram of your graph.</p></div>
+
+ <h2>26.3 Messages state and the tool loop</h2>
+ <p>Most agents keep a list of chat messages in their state. LangGraph provides <code>MessagesState</code>, a ready-made state with a <code>messages</code> list that uses the <code>add_messages</code> reducer. Together with two prebuilt pieces, <code>ToolNode</code> (runs whatever tools the model asked for) and <code>tools_condition</code> (goes to the tools if the model asked for any, otherwise ends), the ReAct loop from Chapter 24 becomes a few lines:</p>
+<pre><span class="k">from</span> langchain_core.tools <span class="k">import</span> tool
+<span class="k">from</span> langgraph.graph <span class="k">import</span> MessagesState
+<span class="k">from</span> langgraph.prebuilt <span class="k">import</span> ToolNode, tools_condition
+
+<span class="k">@tool</span>
+<span class="k">def</span> get_order_status(order_id: str) -&gt; dict:
+    <span class="s">"""Get the status and expected delivery date of a ShopEasy order, like SE10234."""</span>
+    ...                                    <span class="c"># same function as Chapter 23</span>
+
+tools = [get_order_status, check_refund_eligibility, create_support_ticket]
+model_with_tools = llm.bind_tools(tools)  <span class="c"># works for ChatOpenAI and ChatGoogleGenerativeAI</span>
+
+<span class="k">def</span> agent(state: MessagesState):
+    <span class="k">return</span> {<span class="s">"messages"</span>: [model_with_tools.invoke(state[<span class="s">"messages"</span>])]}
+
+builder = StateGraph(MessagesState)
+builder.add_node(<span class="s">"agent"</span>, agent)
+builder.add_node(<span class="s">"tools"</span>, ToolNode(tools))
+builder.add_edge(START, <span class="s">"agent"</span>)
+builder.add_conditional_edges(<span class="s">"agent"</span>, tools_condition)   <span class="c"># to "tools" or to END</span>
+builder.add_edge(<span class="s">"tools"</span>, <span class="s">"agent"</span>)                         <span class="c"># the loop</span>
+support_agent = builder.compile()
+out = support_agent.invoke({<span class="s">"messages"</span>: [(<span class="s">"user"</span>, <span class="s">"Can I return SE10251?"</span>)]},
+                           {<span class="s">"recursion_limit"</span>: 12})       <span class="c"># the step limit</span></pre>
+ <div class="box tech"><b>Under the hood</b><p>The <code>@tool</code> decorator reads the function's name, type hints and docstring and builds the JSON Schema for you, so the docstring <em>is</em> the tool description the model sees: write it carefully. <code>bind_tools</code> converts that schema to each provider's format (the two formats in Chapter 23). <code>recursion_limit</code> caps the number of steps; when it is hit LangGraph raises an error you can catch and turn into a polite hand-over to a human. LangGraph also ships <code>create_react_agent(llm, tools)</code>, which builds exactly this graph in one line; LangChain 1.0 offers the same idea as <code>create_agent</code>.</p></div>
+
+ <h2>26.4 Memory with checkpointers</h2>
+ <p>A compiled graph forgets everything after <code>invoke</code> returns. A <strong>checkpointer</strong> saves the state after every step, filed under a <code>thread_id</code> (one per conversation). Call the graph again with the same thread and it continues where it stopped.</p>
+<pre><span class="k">from</span> langgraph.checkpoint.memory <span class="k">import</span> InMemorySaver
+support_agent = builder.compile(checkpointer=InMemorySaver())
+config = {<span class="s">"configurable"</span>: {<span class="s">"thread_id"</span>: <span class="s">"customer-4471"</span>}}
+support_agent.invoke({<span class="s">"messages"</span>: [(<span class="s">"user"</span>, <span class="s">"Hi, I am Ravi. Where is SE10234?"</span>)]}, config)
+reply = support_agent.invoke({<span class="s">"messages"</span>: [(<span class="s">"user"</span>, <span class="s">"And what was my name?"</span>)]}, config)
+print(reply[<span class="s">"messages"</span>][-1].content)          <span class="c"># remembers "Ravi"</span>
+print(support_agent.get_state(config).values.keys())   <span class="c"># inspect the saved state</span></pre>
+ <p><code>InMemorySaver</code> is for learning; it disappears when Python stops. In production use a database-backed checkpointer such as the SQLite or PostgreSQL savers, so that conversations survive restarts and can be audited.</p>
+
+ <h2>26.5 Human in the loop with interrupt</h2>
+ <p>For a refund above a limit, the agent should pause and wait for a person. Inside a node, <code>interrupt(...)</code> stops the graph, saves the state and returns your question to the caller. When the human decides, you resume the same thread with <code>Command(resume=...)</code>.</p>
+<pre><span class="k">from</span> langgraph.types <span class="k">import</span> interrupt, Command
+
+<span class="k">def</span> approve_refund(state):
+    <span class="k">if</span> state[<span class="s">"amount"</span>] &lt;= 2000:
+        <span class="k">return</span> {<span class="s">"decision"</span>: <span class="s">"auto-approved"</span>}
+    answer = interrupt({<span class="s">"question"</span>: f<span class="s">"Approve refund of Rs {state['amount']} for {state['order_id']}?"</span>})
+    <span class="k">return</span> {<span class="s">"decision"</span>: <span class="s">"approved"</span> <span class="k">if</span> answer == <span class="s">"yes"</span> <span class="k">else</span> <span class="s">"rejected"</span>}
+
+<span class="c"># ... build and compile WITH a checkpointer (interrupts need saved state)</span>
+first = refund_graph.invoke({<span class="s">"order_id"</span>: <span class="s">"SE10255"</span>, <span class="s">"amount"</span>: 32990}, config)
+print(first[<span class="s">"__interrupt__"</span>])                     <span class="c"># the question for the human</span>
+final = refund_graph.invoke(Command(resume=<span class="s">"yes"</span>), config)   <span class="c"># a supervisor clicked Approve</span>
+print(final[<span class="s">"decision"</span>])</pre>
+ <div class="box warn"><b>Watch out: code before interrupt runs twice</b><p>When the graph resumes, the interrupted node starts again from its first line, and this time <code>interrupt</code> returns the human's answer instead of pausing. So anything before <code>interrupt</code> in that node runs twice. Keep side effects (sending emails, writing to databases) after the interrupt, or in a separate node.</p></div>
+ <div class="box fact"><b>Fact file: who runs LangGraph</b><p>LangGraph is open source (MIT licence) and reached version 1.0 in October 2025, alongside LangChain 1.0. LangChain Inc. has said that companies including Klarna, LinkedIn, Uber, Replit and Elastic use LangGraph for production agents. Its paid platform adds hosting, scaling and a visual debugger (LangGraph Studio), but everything in this chapter runs free on your laptop or in Colab.</p></div>
+ <div class="box discuss"><b>Discuss</b><ul><li>Draw, on paper, the graph for a home-loan pre-approval assistant: which nodes, which conditional edges, where does a human approve?</li><li>What should happen when the recursion limit is hit in front of a customer?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>State is a shared dictionary; nodes return only what they change.</li><li>Edges fix the next step; conditional edges choose it with plain Python.</li><li><code>ToolNode</code> + <code>tools_condition</code> + a loop edge = a ReAct agent.</li><li>Checkpointers give memory per thread; <code>interrupt</code> and <code>Command(resume=...)</code> give human approval.</li></ul></div>
+</section>

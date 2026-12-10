@@ -18,3 +18,10 @@ langchain-core>=0.3
 langchain-openai>=0.2
 langchain-google-genai>=2.0
 pydantic>=2.0
+# Module 08: agents, multi-agent teams, evaluation, deployment
+langgraph>=1.0
+langsmith>=0.4
+autogen-agentchat>=0.7
+autogen-ext[openai]>=0.7
+streamlit>=1.40
+matplotlib

@@ -1,0 +1,13 @@
+resume_id,experience,skills,highlight,degree,human_rating
+R01,3 years,"SQL, Python, pandas, Power BI, A/B testing",Built weekly sales dashboards for a grocery chain; reduced report preparation time from 2 days to 2 hours,B.Sc. Statistics,strong
+R02,2 years,"SQL, Excel, Tableau",Created marketing funnel dashboards; ran monthly campaign reviews with the brand team,B.Com,medium
+R03,4 years,"SQL, Python, pandas, Snowflake, Power BI, statistics",Led churn analysis for an e-commerce subscription; presented findings to the CXO team,B.Tech Computer Science,strong
+R04,1 year,"Python, pandas, matplotlib",Internship analysing hospital appointment data,B.Sc. Mathematics,weak
+R05,3 years,"SQL, BigQuery, Looker, Python",Built retail store performance models for 120 stores; designed A/B tests for pricing,BBA,strong
+R06,2 years,"SQL, Power BI, DAX",Finance MIS dashboards for a mid-size NBFC; automated monthly reconciliation,B.Com,medium
+R07,5 years,"Java, Spring Boot, microservices",Backend developer for a payments app,B.Tech Electronics,weak
+R08,3 years,"SQL, Python, Tableau, Redshift",Analysed delivery times for a quick-commerce startup; cut late deliveries by 12%,B.E. Mechanical,strong
+R09,2 years,"Excel, SQL, Power BI",Inventory reports for an FMCG distributor; stakeholder updates to the sales head,B.A. Economics,medium
+R10,3 years,"Python, pandas, SQL, statistics, Power BI",Pricing analytics for an online fashion marketplace; ran 15 A/B tests,M.Sc. Economics,strong
+R11,1 year,"SQL, Excel",Data entry and basic reporting for a logistics firm,B.Com,weak
+R12,4 years,"SQL, Tableau, Python, BigQuery",Customer segmentation for a bank's credit-card portfolio; presented to product managers,B.Tech Information Technology,strong

@@ -1,0 +1,181 @@
+<!-- ===================== CHAPTER 28 ===================== -->
+<section class="chapter" id="ch28">
+ <div class="ch-no">Chapter 28</div>
+ <h1>Multi-agent systems with AutoGen</h1>
+ <p class="lead">Some jobs are easier to split across specialists than to give to one generalist: a researcher gathers facts, a writer drafts, a compliance reviewer checks. A <strong>multi-agent system</strong> gives each role its own instructions, tools and sometimes its own model, and lets them pass work between them. Microsoft's open-source <strong>AutoGen</strong> made this idea popular in 2023. This chapter builds a marketing content team with it, using OpenAI and Gemini in the same team.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Explain when several agents beat one, and when they only add cost.</li>
+  <li>Build a researcher, writer and critic team with AutoGen AgentChat, with clear stopping rules.</li>
+  <li>Mix providers in one team, add a human reviewer, and compare frameworks.</li></ul></div>
+
+ <h2>28.1 One agent or many?</h2>
+ <table>
+  <tr><th>Several agents help when</th><th>One agent is better when</th></tr>
+  <tr><td>Roles need very different instructions or tools (a SQL agent and a legal reviewer)</td><td>The task is short and the steps share most of their context</td></tr>
+  <tr><td>Independent sub-tasks can run in parallel (research five competitors at once)</td><td>Steps depend tightly on each other's details</td></tr>
+  <tr><td>A separate reviewer catches mistakes the author is blind to</td><td>Cost and speed matter more than the last few points of quality</td></tr>
+  <tr><td>The context for one agent would be too long</td><td>You cannot yet evaluate a single agent well (adding agents adds failure points)</td></tr>
+ </table>
+ <div class="box fact"><b>Fact file: what the research says</b><ul>
+  <li>Anthropic reported in June 2025 that its multi-agent research system (a lead agent that starts several search sub-agents in parallel) scored about 90% better than a single agent on its internal research evaluation, but used roughly 15 times as many tokens as a normal chat.</li>
+  <li>A March 2025 study from UC Berkeley, "Why do multi-agent LLM systems fail?", analysed over 150 conversations from popular frameworks and grouped 14 failure modes into three families: poor specification of roles and tasks, misalignment between agents (ignoring each other, repeating work), and weak checking of results.</li>
+  <li>The lesson from both: multi-agent systems are powerful for broad, parallel work, and expensive and fragile for everything else.</li></ul></div>
+
+ <h2>28.2 AutoGen in four concepts</h2>
+ <p>AutoGen started as a Microsoft Research project (paper, August 2023) and was rebuilt in January 2025 as version 0.4, with a high-level layer called <strong>AgentChat</strong>. In October 2025 Microsoft announced the Microsoft Agent Framework, which combines AutoGen with Semantic Kernel; AutoGen remains available and its concepts carry over directly.</p>
+ <table>
+  <tr><th>Concept</th><th>Meaning</th><th>Class</th></tr>
+  <tr><td>Model client</td><td>Connection to an LLM provider</td><td><code>OpenAIChatCompletionClient</code> (also works for Gemini through Google's OpenAI-compatible endpoint)</td></tr>
+  <tr><td>Agent</td><td>A role: name, system message, model, optional tools</td><td><code>AssistantAgent</code>; <code>UserProxyAgent</code> for a human</td></tr>
+  <tr><td>Team</td><td>How agents take turns</td><td><code>RoundRobinGroupChat</code> (fixed order) or <code>SelectorGroupChat</code> (a model picks who speaks next)</td></tr>
+  <tr><td>Termination condition</td><td>When to stop</td><td><code>TextMentionTermination("APPROVED")</code>, <code>MaxMessageTermination(8)</code>, combined with <code>|</code> (or)</td></tr>
+ </table>
+ <div class="box tech"><b>Python you need: async and await</b><p>AutoGen is written with <code>async</code> functions, which can wait for slow network calls without blocking the program. You call them with <code>await</code>: <code>result = await team.run(task=...)</code>. Jupyter and Colab let you write <code>await</code> directly in a cell. In a normal <code>.py</code> script, wrap the code in <code>async def main(): ...</code> and run it with <code>asyncio.run(main())</code>.</p></div>
+
+ <h2>28.3 Building the content team</h2>
+ <p>The task: turn a product launch brief (from <code>datasets/module08/launch_briefs.csv</code>, for example a bank's 444-day fixed deposit or an electric scooter) into a LinkedIn post and a WhatsApp message that obey the brief's compliance rules.</p>
+ <figure>
+  <div class="flow">
+   <div class="n b"><b>Researcher (runs once)</b>Extracts the facts and compliance rules from the brief as a checklist</div><span class="ar">→</span>
+   <div class="n t"><b>Writer</b>Drafts the LinkedIn post and WhatsApp message from the checklist only</div><span class="ar">→</span>
+   <div class="n a"><b>Compliance critic</b>Checks every claim against the checklist; replies APPROVED or lists fixes</div><span class="ar">⟲</span>
+   <div class="n"><b>Stop</b>On APPROVED, or after 8 messages</div>
+  </div>
+  <figcaption><b>Figure 28.1</b> The researcher works once; then a round-robin team of writer and critic takes turns. (Putting the researcher inside the round robin would make it repeat itself every round, wasting tokens.) The critic runs on a different provider from the writer, so the reviewer does not share the writer's habits and blind spots.</figcaption>
+ </figure>
+ <div class="pair">
+  <div><div class="lab">OpenAI model client</div><pre><span class="k">from</span> autogen_ext.models.openai <span class="k">import</span> (
+    OpenAIChatCompletionClient)
+openai_model = OpenAIChatCompletionClient(
+    model=<span class="s">"gpt-4.1-mini"</span>,
+    api_key=OPENAI_API_KEY)</pre></div>
+  <div><div class="lab">Gemini model client</div><pre><span class="k">from</span> autogen_ext.models.openai <span class="k">import</span> (
+    OpenAIChatCompletionClient)
+gemini_model = OpenAIChatCompletionClient(
+    model=<span class="s">"gemini-2.5-flash"</span>,      <span class="c"># routed to Google's</span>
+    api_key=GEMINI_API_KEY)       <span class="c"># OpenAI-compatible API</span></pre></div>
+ </div>
+<pre><span class="k">from</span> autogen_agentchat.agents <span class="k">import</span> AssistantAgent
+<span class="k">from</span> autogen_agentchat.teams <span class="k">import</span> RoundRobinGroupChat
+<span class="k">from</span> autogen_agentchat.conditions <span class="k">import</span> TextMentionTermination, MaxMessageTermination
+
+researcher = AssistantAgent(<span class="s">"researcher"</span>, model_client=gemini_model,
+    system_message=<span class="s">"Read the launch brief. Output two lists: FACTS (numbers exactly as given) "</span>
+                   <span class="s">"and RULES (compliance rules). Do not write marketing copy."</span>)
+writer = AssistantAgent(<span class="s">"writer"</span>, model_client=gemini_model,
+    system_message=<span class="s">"Write (1) a LinkedIn post under 120 words and (2) a WhatsApp message under "</span>
+                   <span class="s">"50 words using ONLY the FACTS and obeying the RULES. If the critic asks for "</span>
+                   <span class="s">"fixes, rewrite both pieces in full."</span>)
+critic = AssistantAgent(<span class="s">"critic"</span>, model_client=openai_model,
+    system_message=<span class="s">"You are a strict compliance reviewer. Compare every claim in the latest draft "</span>
+                   <span class="s">"with the FACTS and RULES. If anything is missing, exaggerated or not allowed, "</span>
+                   <span class="s">"list numbered fixes. If everything is fine, reply with the single word APPROVED."</span>)
+
+stop = TextMentionTermination(<span class="s">"APPROVED"</span>, sources=[<span class="s">"critic"</span>]) | MaxMessageTermination(8)
+team = RoundRobinGroupChat([writer, critic], termination_condition=stop)   <span class="c"># writer, critic, writer, ...</span>
+
+brief = briefs.iloc[0].to_dict()            <span class="c"># Lumen Bank 444-day fixed deposit</span>
+facts = (<span class="k">await</span> researcher.run(task=f<span class="s">"Launch brief:\n{brief}"</span>)).messages[-1].content   <span class="c"># runs once</span>
+result = <span class="k">await</span> team.run(task=facts)
+<span class="k">for</span> m <span class="k">in</span> result.messages:
+    print(f<span class="s">"--- {m.source}\n{m.content}\n"</span>)
+print(<span class="s">"Stopped because:"</span>, result.stop_reason)</pre>
+ <div class="box simple"><b>In simple words</b><p>This is an advertising agency in miniature: the account manager summarises the client brief, the copywriter writes, the legal team checks and sends it back with red marks. The meeting ends when legal signs off or the clock runs out, whichever comes first.</p></div>
+ <div class="box warn"><b>Watch out: always have two ways to stop</b><p>A critic that is never satisfied and a writer that never fixes the issue will talk until your budget runs out. Combine a success condition (APPROVED) with a hard limit (maximum messages, maximum tokens or a timeout), and log why the team stopped. When a run ends at the limit instead of with APPROVED, send the last draft to a human editor.</p></div>
+
+ <h2>28.4 Tools, a selector and a human</h2>
+ <ul>
+  <li><strong>Tools:</strong> pass Python functions with docstrings, as in LangGraph: <code>AssistantAgent("analyst", model_client=..., tools=[aggregate, margin_by])</code>. AutoGen builds the schemas for you.</li>
+  <li><strong>Selector teams:</strong> <code>SelectorGroupChat(agents, model_client=..., termination_condition=...)</code> asks a model to read the conversation and each agent's <code>description</code>, then choose who should speak next. Useful when the order varies; harder to predict and test.</li>
+  <li><strong>A human in the team:</strong> add <code>UserProxyAgent("brand_manager")</code>. When its turn comes, it waits for typed input, so a person can approve or redirect the draft before it goes out.</li>
+ </ul>
+
+ <h2>28.5 Choosing a framework</h2>
+ <table>
+  <tr><th>Framework</th><th>Style</th><th>Strengths</th><th>Watch for</th></tr>
+  <tr><td>Plain Python + SDKs</td><td>You write the loop</td><td>Full control, no new library, easiest to debug</td><td>You build memory, retries and tracing yourself</td></tr>
+  <tr><td>LangGraph</td><td>Explicit graph of nodes and edges</td><td>Control over every step, checkpoints, human approval, works with any model</td><td>More code up front</td></tr>
+  <tr><td>AutoGen / Microsoft Agent Framework</td><td>Conversations between agents</td><td>Quick multi-agent prototypes, group chats, .NET and Python</td><td>Conversations can wander; needs firm stop rules</td></tr>
+  <tr><td>CrewAI</td><td>Role, goal and task "crews"</td><td>Very readable role definitions, popular for business workflows</td><td>Less fine-grained control of flow</td></tr>
+  <tr><td>OpenAI Agents SDK</td><td>Agents with hand-offs and guardrails</td><td>Small, clean API; built-in tracing</td><td>Best with OpenAI models, though others can be plugged in</td></tr>
+  <tr><td>Google ADK</td><td>Agents and workflow agents</td><td>Strong Gemini and Google Cloud integration; supports A2A</td><td>Newer; best on Google Cloud</td></tr>
+ </table>
+ <p>Notebook 17 builds the same researcher, writer and critic team twice: once with AutoGen and once in about 40 lines of plain Python using <code>ask_openai</code> and <code>ask_gemini</code>. Comparing them shows exactly what a framework does for you, and what it hides.</p>
+ <div class="box discuss"><b>Discuss</b><ul><li>For an insurance company's claim letters, which roles would you create? Which one must never be an AI?</li><li>Why might a reviewer on a different model provider catch more mistakes than a reviewer on the same model?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Use several agents for distinct roles, parallel work or independent review; otherwise keep one.</li><li>AutoGen: model clients, agents, teams, termination conditions.</li><li>Always stop on success or on a hard limit; send unfinished work to a human.</li><li>Framework choice matters less than clear roles, tools and evaluation.</li></ul></div>
+</section>
+
+<!-- ===================== CHAPTER 29 ===================== -->
+<section class="chapter" id="ch29">
+ <div class="ch-no">Chapter 29</div>
+ <h1>No-code agents with Make.com, and coding agents such as Claude Code</h1>
+ <p class="lead">Not every agent needs Python. Operations, marketing and HR teams build AI automations by dragging boxes in tools such as Make.com, n8n and Zapier. Developers, meanwhile, now work alongside coding agents such as Claude Code, OpenAI Codex and Gemini CLI that read a whole project, edit files and run tests. This chapter walks through one of each, step by step. There is no notebook: you work in the tools themselves.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Build a Make.com scenario that classifies customer reviews with OpenAI or Gemini and routes them.</li>
+  <li>Use a coding agent safely to build and test a small project.</li>
+  <li>Decide when no-code is enough and when you need code.</li></ul></div>
+
+ <h2>29.1 Make.com in five words: scenario, module, trigger, router, filter</h2>
+ <p>Make (founded in 2012 as Integromat, renamed Make in 2022) connects over 2,000 apps. You build a <strong>scenario</strong>: a chain of <strong>modules</strong>, each one an action in an app ("watch new rows in Google Sheets", "create a chat completion in OpenAI", "send a Slack message"). The first module is the <strong>trigger</strong>. A <strong>router</strong> splits the flow into branches, and a <strong>filter</strong> on each branch decides which items pass. Each module run uses part of your plan's monthly quota, so check the current pricing page.</p>
+ <figure>
+  <div class="flow">
+   <div class="n"><b>1 · Trigger</b>Google Sheets: watch new rows (a review form feeds the sheet)</div><span class="ar">→</span>
+   <div class="n b"><b>2 · AI</b>OpenAI or Google Gemini module: classify the review, return JSON</div><span class="ar">→</span>
+   <div class="n"><b>3 · Parse JSON</b>Turn the reply into fields: sentiment, issue, urgent</div><span class="ar">→</span>
+   <div class="n t"><b>4 · Router</b>Branch A: urgent = true → Slack alert to the store manager. Branch B: all → update the sheet row</div>
+  </div>
+  <figcaption><b>Figure 29.1</b> A review-triage scenario for a restaurant chain or retailer. It is a routing workflow (Chapter 25) built without code.</figcaption>
+ </figure>
+
+ <h2>29.2 Step by step: review triage in Make</h2>
+ <ol>
+  <li><strong>Prepare the sheet.</strong> In Google Sheets create columns: <code>timestamp, store, review, sentiment, issue, urgent</code>. Paste in five reviews from <code>datasets/module06/food_delivery_reviews.csv</code>.</li>
+  <li><strong>Create a scenario.</strong> Sign up for a free Make account, choose Create a new scenario, add the Google Sheets module "Watch New Rows", connect your Google account and select the sheet.</li>
+  <li><strong>Add the AI module.</strong> Add the OpenAI module that creates a chat completion (or the Google Gemini AI module). Connect it with your API key; Make stores the key in its own connection settings, not in the scenario. Choose the model (gpt-4.1-mini or gemini-2.5-flash) and set temperature to 0.</li>
+  <li><strong>Write the prompt.</strong> System message: <em>"Classify the restaurant review. Reply only with JSON: {"sentiment": "positive|neutral|negative", "issue": "late|cold_food|wrong_item|rude_rider|praise|other", "urgent": true|false}. Urgent means food safety, rudeness or a refund demand."</em> User message: map the <code>review</code> field from step 1. If the module offers a JSON response format, switch it on.</li>
+  <li><strong>Parse the reply.</strong> Add the JSON module "Parse JSON" and map the AI module's reply text into it. Make now shows <code>sentiment</code>, <code>issue</code> and <code>urgent</code> as fields you can use in later modules.</li>
+  <li><strong>Add a router with two branches.</strong> Branch A gets a filter "urgent equal to true" and a Slack (or Gmail, or Microsoft Teams) module that posts: "Urgent review at {store}: {review}". Branch B has no filter and uses Google Sheets "Update a Row" to write the three fields back.</li>
+  <li><strong>Test.</strong> Click Run once, add a new row to the sheet, and inspect each module's input and output bubbles. Fix field mappings, then switch the scenario on with a schedule (for example, every 15 minutes).</li>
+  <li><strong>Handle errors.</strong> Right-click the AI module and add an error handler (for example, a "Resume" or "Ignore" route that writes <code>needs_review</code> to the sheet), so one bad reply does not stop the whole scenario.</li>
+ </ol>
+ <div class="box tech"><b>Under the hood</b><p>Each module is an API call, exactly the ones you wrote in Python in Parts 2 and 6. The "Parse JSON" step is your <code>json.loads</code>; the router is your <code>if/elif</code>; the error handler is your <code>try/except</code>. Knowing the code makes you much better at no-code tools, because you know what to look for when a module fails.</p></div>
+ <div class="box fact"><b>Fact file: no-code agents</b><p>In 2025 all three major platforms added AI agents on top of their workflows: Make introduced Make AI Agents, which choose among your scenarios as tools; Zapier launched Zapier Agents; and n8n (open source and self-hostable, popular with teams that must keep data on their own servers) added AI agent nodes built on LangChain. The pattern is the same as Chapter 26: a model, a set of tools, and a loop.</p></div>
+ <table>
+  <tr><th>No-code is enough when</th><th>Move to code when</th></tr>
+  <tr><td>The flow connects common SaaS apps (Sheets, Gmail, Slack, CRM)</td><td>You need custom logic, retrieval over your own documents, or complex state</td></tr>
+  <tr><td>Volume is modest (hundreds or a few thousand items a day)</td><td>Volume is high and per-operation pricing becomes expensive</td></tr>
+  <tr><td>The owner is a business team that must maintain it</td><td>You need version control, automated tests and code review</td></tr>
+  <tr><td>A prototype must be live this week</td><td>Data residency or security rules forbid a third-party automation cloud</td></tr>
+ </table>
+
+ <h2>29.3 Coding agents: Claude Code and friends</h2>
+ <p>A <strong>coding agent</strong> is a ReAct agent whose tools are your file system and terminal: read files, search code, edit files, run commands and tests. Because success is checkable (the tests pass, the app runs), coding became the first area where agents worked reliably at scale.</p>
+ <table>
+  <tr><th>Tool</th><th>From</th><th>Released</th><th>Where it runs</th></tr>
+  <tr><td>Claude Code</td><td>Anthropic</td><td>Preview February 2025, generally available May 2025</td><td>Terminal, VS Code and JetBrains, desktop app, web</td></tr>
+  <tr><td>Codex (CLI and cloud agent)</td><td>OpenAI</td><td>CLI April 2025, cloud agent May 2025</td><td>Terminal, IDE, ChatGPT</td></tr>
+  <tr><td>Gemini CLI</td><td>Google</td><td>June 2025 (open source)</td><td>Terminal; Gemini Code Assist in IDEs</td></tr>
+  <tr><td>GitHub Copilot coding agent</td><td>GitHub (Microsoft)</td><td>May 2025</td><td>Works on GitHub issues and opens pull requests</td></tr>
+  <tr><td>Cursor, Windsurf and others</td><td>Various</td><td>2023 onwards</td><td>AI-first code editors with agent modes</td></tr>
+ </table>
+
+ <h2>29.4 Step by step: build a sales dashboard with Claude Code</h2>
+ <ol>
+  <li><strong>Install and sign in.</strong> Follow the current installation steps in Anthropic's Claude Code documentation, then run <code>claude</code> in a terminal and sign in with a Claude subscription or an Anthropic API account.</li>
+  <li><strong>Start in a clean project folder under Git.</strong> Create <code>retail-dashboard/</code>, copy <code>retail_sales.csv</code> into <code>data/</code>, run <code>git init</code> and make a first commit. Git lets you see and undo every change the agent makes.</li>
+  <li><strong>Give it project memory.</strong> Run <code>/init</code>, or write a <code>CLAUDE.md</code> file yourself: "Python 3.11. Use pandas and Streamlit only. Keep functions small with docstrings. Run <code>pytest</code> after every change. Never read or write <code>.env</code>." Claude Code reads this file at the start of every session.</li>
+  <li><strong>Ask for a plan first.</strong> Switch to plan mode (Shift+Tab cycles the modes) and type: "Plan a Streamlit dashboard for data/retail_sales.csv: filters for region, category and month; KPI tiles for revenue, profit and margin; a monthly revenue chart; a table of the five weakest stores. Put the calculations in metrics.py with pytest tests." Read the plan and correct it before any file changes.</li>
+  <li><strong>Let it build, and review each step.</strong> Leave plan mode. By default it asks permission before editing files or running commands; read each diff before accepting. It will write <code>metrics.py</code>, <code>test_metrics.py</code> and <code>app.py</code>, then run the tests and fix failures.</li>
+  <li><strong>Check the numbers yourself.</strong> Ask: "Show total revenue by region using pandas in a one-off command." Compare with Figure 27.1. Agents can write tests that pass for the wrong reason.</li>
+  <li><strong>Run and iterate.</strong> <code>streamlit run app.py</code>, look at the app, and give feedback in plain language ("the margin tile should show one decimal place"). Commit when happy.</li>
+ </ol>
+ <div class="box warn"><b>Watch out: rules for working with coding agents</b><ul>
+  <li>Never paste API keys or passwords into the chat; keep them in <code>.env</code> and tell the agent not to read it.</li>
+  <li>Use Git and review every diff. You are responsible for code you commit, whoever wrote it.</li>
+  <li>Give small, clear tasks with a way to check success (tests, a command to run).</li>
+  <li>Be careful with settings that let the agent run any command without asking; use them only in a throwaway environment.</li>
+  <li>Treat text the agent reads (web pages, issues, files from others) as possibly hostile: it can contain prompt injection.</li></ul></div>
+ <div class="box fact"><b>Fact file: do coding agents make developers faster?</b><p>On SWE-bench Verified, a set of 500 real GitHub issues, the best AI systems went from solving about a third of the issues in mid-2024 to over 70% during 2025. In the Stack Overflow 2025 Developer Survey, 84% of respondents said they use or plan to use AI tools, yet more developers said they distrust the accuracy of AI output than trust it. And a July 2025 randomised study by METR found that experienced open-source developers working on their own large projects were 19% slower with AI tools, even though they believed they had been about 20% faster. Gains are real for many tasks, but they must be measured, not assumed.</p></div>
+ <div class="box discuss"><b>Discuss</b><ul><li>Your finance team wants to automate invoice approval in Make.com with an AI step. What would you keep as a human approval, and why?</li><li>A junior developer submits code written mostly by a coding agent. What should code review check that it did not need to check before?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Make.com: trigger, modules, JSON parsing, router with filters, error handlers.</li><li>No-code suits common apps and modest volume; code suits custom logic, scale and strict control.</li><li>Coding agents read, edit, run and test; work in Git, plan first, review diffs.</li><li>Measure productivity; do not assume it.</li></ul></div>
+</section>

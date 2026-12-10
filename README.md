@@ -14,8 +14,8 @@ This guide is being released in four phases. Each phase adds chapters to the sam
 |---|---|---|
 | 1 | Part 1 Foundations · Part 2 LLM APIs · Part 3 Prompt engineering · Part 4 Hugging Face | **Available** (15 chapters, 8 notebooks) |
 | 2 | Part 5 Embeddings, vector databases and RAG · Part 6 LangChain and function calling | **Available** (9 chapters, 7 notebooks) |
-| 3 | Part 7 Agentic AI (LangGraph, AutoGen, Make.com, Claude Code) · Part 8 Production and responsible AI | Next |
-| 4 | Part 9 Industry playbooks (9 industries) · Part 10 Five capstone projects | Planned |
+| 3 | Part 7 Agentic AI (LangGraph, AutoGen, Make.com, Claude Code) · Part 8 Production and responsible AI | **Available** (10 chapters, 6 notebooks, 1 Streamlit app) |
+| 4 | Part 9 Industry playbooks (9 industries) · Part 10 Five capstone projects | Next |
 
 ## Notebooks: Module 06, Foundations of Generative AI
 
@@ -43,6 +43,25 @@ This guide is being released in four phases. Each phase adds chapters to the sam
 | 14 | Function calling and ReAct: a support copilot | 23, 24 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module07/14_function_calling_react.ipynb) |
 
 Notebook 08 can also use **Pinecone** if you add a free `PINECONE_API_KEY` to Colab Secrets; everything else works without it.
+
+## Notebooks: Module 08, Agentic AI and production
+
+| # | Notebook | Guide chapter | Open |
+|---|---|---|---|
+| 15 | Agent patterns (chaining, routing, parallelisation, orchestrator-workers, evaluator-optimiser) and LangGraph fundamentals | 25, 26 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module08/15_agent_patterns_and_langgraph.ipynb) |
+| 16 | Project: the autonomous retail data analyst (LangGraph) | 27 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module08/16_project_retail_data_analyst.ipynb) |
+| 17 | Multi-agent systems with AutoGen: researcher, writer and compliance critic | 28 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module08/17_multi_agent_autogen.ipynb) |
+| 18 | Observability and evaluation with LangSmith | 30 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module08/18_observability_and_evaluation.ipynb) |
+| 19 | Guardrails, LLM security and a bias audit of a resume screener | 31, 32 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module08/19_guardrails_and_bias_audit.ipynb) |
+| 20 | Cost, reliability and deployment (Streamlit and Ollama) | 33, 34 | [Colab](https://colab.research.google.com/github/waveds/genai-agentic-ai-guide/blob/main/notebooks/module08/20_cost_reliability_and_deployment.ipynb) |
+
+Chapter 29 (Make.com and coding agents such as Claude Code) is a step-by-step walkthrough in the tools themselves, so it has no notebook.
+Notebook 18 can send traces and experiments to **LangSmith** if you add a free `LANGSMITH_API_KEY` to Colab Secrets; everything else works without it.
+Notebooks 15 to 17 show the mechanics of graphs and teams even with no key (simple rules or scripted replies stand in for the model).
+
+## App: ShopEasy support bot (Streamlit)
+
+[`apps/support_bot_streamlit/`](apps/support_bot_streamlit/) is a chat app that answers from the ShopEasy policies with citations and lets you switch between Gemini, OpenAI and a local model through Ollama. See its README to run it locally or deploy it on Streamlit Community Cloud (Chapter 34).
 
 ## Getting started in Google Colab (recommended)
 
@@ -81,7 +100,12 @@ All data in `datasets/` is **synthetic** (made up for teaching) unless a public 
 | `module07/search_queries.csv` | 09 | 30 everyday shopper queries with the relevant product IDs |
 | `module07/support_tickets_routing.csv` | 13 | 60 English and Hinglish tickets with gold team and priority |
 | `module07/campaign_briefs.csv` | 13 | 6 FMCG product briefs with approved facts, banned claims and hashtags |
-| `module07/orders.csv` | 14 | 40 ShopEasy orders for the support-copilot tools |
+| `module07/orders.csv` | 14, 15, 19 | 40 ShopEasy orders for the support-copilot tools |
+| `module08/retail_sales.csv` | 16 | 6,841 UrbanBasket retail orders, April to September 2026, 12 stores, 5 categories, store and online |
+| `module08/analyst_questions.csv` | 16 | 12 business questions with answers computed in pandas, for evaluating the analyst agent |
+| `module08/launch_briefs.csv` | 17 | 5 product launch briefs (bank FD, EV scooter, millet muesli, cloud database, health insurance) with facts and compliance rules |
+| `module08/guardrail_tests.csv` | 19 | 30 messages: benign, prompt injection, jailbreak, fraud, PII, abuse, off-topic and data-access attempts, with expected action |
+| `module08/resumes_base.csv`, `audit_names.csv`, `audit_colleges.csv`, `job_description_data_analyst.txt` | 19 | Resumes without names, name and college variants, and a job description for a counterfactual bias audit |
 
 ## Building the PDF yourself
 

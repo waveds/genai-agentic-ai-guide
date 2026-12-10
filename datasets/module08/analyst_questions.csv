@@ -1,0 +1,13 @@
+qid,question,expected_answer,answer_type
+Q01,"What was total revenue for April to September 2026, in rupees?",18275626,number
+Q02,Which region had the highest revenue?,South,text
+Q03,Which category earned the most profit?,Apparel,text
+Q04,Which month had the highest revenue?,2026-08,text
+Q05,"What share of revenue came from the Online channel, as a percentage?",35.6,number
+Q06,Which store had the lowest revenue in September 2026?,ST06,text
+Q07,In which month was the Electronics profit margin lowest?,2026-08,text
+Q08,What was the average discount percentage on Electronics orders in August 2026?,10.3,number
+Q09,Which product sold the most units?,Masala Tea 500g,text
+Q10,By what percentage did South region revenue change from April to September 2026?,30.2,number
+Q11,By what percentage did store ST06 (Pune) revenue change from June to September 2026?,-47.2,number
+Q12,"What is the overall profit margin (profit divided by revenue), as a percentage?",28.0,number

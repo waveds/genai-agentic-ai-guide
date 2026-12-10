@@ -1,0 +1,129 @@
+<!-- ===================== CHAPTER 34 ===================== -->
+<section class="chapter" id="ch34">
+ <div class="ch-no">Chapter 34</div>
+ <h1>Deployment: Streamlit apps and local models with Ollama</h1>
+ <p class="lead">A notebook is for builders; users need an app. <strong>Streamlit</strong> turns a Python script into a web app with chat boxes, sliders and charts, with no HTML or JavaScript. <strong>Ollama</strong> runs open models such as Llama, Gemma and Qwen on your own laptop or server, so sensitive text never leaves the building and there is no per-token bill. This chapter deploys the ShopEasy support bot both ways, and ends with a production checklist for everything in Part 8.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Explain Streamlit's rerun model and use session state, chat elements, caching and secrets.</li>
+  <li>Run and deploy a chat app that switches between Gemini, OpenAI and a local Ollama model.</li>
+  <li>Choose between cloud APIs and local models, and complete a pre-launch checklist.</li></ul></div>
+
+ <h2>34.1 Ways to put an LLM application in front of users</h2>
+ <table>
+  <tr><th>Option</th><th>Best for</th><th>Notes</th></tr>
+  <tr><td><strong>Streamlit</strong></td><td>Internal tools, demos, data apps, chat assistants</td><td>Pure Python; free hosting on Streamlit Community Cloud; owned by Snowflake since 2022</td></tr>
+  <tr><td><strong>Gradio</strong></td><td>Model demos, machine-learning showcases</td><td>Pure Python; free hosting on Hugging Face Spaces</td></tr>
+  <tr><td><strong>FastAPI backend + web or mobile frontend</strong></td><td>Customer-facing products</td><td>Your LLM logic becomes an API that any app (React, Android, WhatsApp bot) can call</td></tr>
+  <tr><td><strong>Inside existing tools</strong></td><td>Employees who live in Teams, Slack or WhatsApp</td><td>Bots and connectors; or no-code (Chapter 29)</td></tr>
+ </table>
+ <p>Containers (Docker) package any of these with their dependencies so they run the same everywhere: Google Cloud Run, AWS App Runner, Azure Container Apps or your company's own servers.</p>
+
+ <h2>34.2 Streamlit in five ideas</h2>
+ <table>
+  <tr><th>Idea</th><th>What to know</th></tr>
+  <tr><td><strong>The script reruns</strong></td><td>Every click or message runs your whole script again from top to bottom. That makes it simple, but anything you want to keep must be stored on purpose.</td></tr>
+  <tr><td><strong><code>st.session_state</code></strong></td><td>A dictionary that survives reruns for one user's browser tab. The chat history lives here.</td></tr>
+  <tr><td><strong>Chat elements</strong></td><td><code>st.chat_input</code> (the message box), <code>st.chat_message("user")</code> (a speech bubble), <code>st.write_stream</code> (prints a streamed reply as it arrives and returns the full text)</td></tr>
+  <tr><td><strong>Caching</strong></td><td><code>@st.cache_resource</code> runs an expensive function (loading an index or a model) once and reuses the result across reruns and users</td></tr>
+  <tr><td><strong>Secrets</strong></td><td><code>st.secrets["GEMINI_API_KEY"]</code> reads from <code>.streamlit/secrets.toml</code> locally, or from the Secrets box on Streamlit Community Cloud</td></tr>
+ </table>
+ <div class="box simple"><b>In simple words</b><p>A Streamlit app is like a waiter with no memory who rewrites your whole order slip every time you say something. <code>session_state</code> is the notepad in the waiter's pocket: whatever is written there is still there next time.</p></div>
+
+ <h2>34.3 The ShopEasy support bot app</h2>
+ <p>The full app is in <code>apps/support_bot_streamlit/app.py</code> (about 130 lines). It retrieves policy sections with TF-IDF from scikit-learn (keyword-style vectors, so no embedding calls are needed), builds a grounded prompt with the delimiters from Chapter 31, streams the answer from the chosen provider, refuses when retrieval is weak, and shows the sections it used. The heart of it:</p>
+<pre><span class="k">import</span> streamlit <span class="k">as</span> st
+
+<span class="k">@st.cache_resource</span>
+<span class="k">def</span> load_index():
+    ...   <span class="c"># read the six policy files, split into sections, fit TF-IDF: runs once</span>
+
+<span class="k">with</span> st.sidebar:
+    provider = st.selectbox(<span class="s">"Model provider"</span>, [<span class="s">"Gemini"</span>, <span class="s">"OpenAI"</span>, <span class="s">"Ollama (local)"</span>])
+
+<span class="k">if</span> <span class="s">"messages"</span> <span class="k">not in</span> st.session_state:
+    st.session_state.messages = []
+<span class="k">for</span> m <span class="k">in</span> st.session_state.messages:          <span class="c"># redraw the conversation on every rerun</span>
+    <span class="k">with</span> st.chat_message(m[<span class="s">"role"</span>]):
+        st.markdown(m[<span class="s">"content"</span>])
+
+question = st.chat_input(<span class="s">"Ask about returns, delivery, refunds, warranty..."</span>)
+<span class="k">if</span> question:
+    st.session_state.messages.append({<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: question})
+    <span class="k">with</span> st.chat_message(<span class="s">"user"</span>):
+        st.markdown(question)
+    chunks = retrieve(question)
+    <span class="k">with</span> st.chat_message(<span class="s">"assistant"</span>):
+        <span class="k">if</span> chunks[0][<span class="s">"score"</span>] &lt; min_score:
+            answer = REFUSAL; st.markdown(answer)
+        <span class="k">else</span>:
+            answer = st.write_stream(stream_answer(provider, build_prompt(question, chunks)))
+    st.session_state.messages.append({<span class="s">"role"</span>: <span class="s">"assistant"</span>, <span class="s">"content"</span>: answer})</pre>
+ <p>The streaming functions are generators: functions that <code>yield</code> pieces of text one at a time, which <code>st.write_stream</code> prints as they arrive.</p>
+ <div class="pair">
+  <div><div class="lab">OpenAI (and Ollama) streaming</div><pre><span class="k">def</span> stream_openai_compatible(prompt, model, key,
+                             base_url=<span class="k">None</span>):
+    client = OpenAI(api_key=key, base_url=base_url)
+    stream = client.chat.completions.create(
+        model=model, stream=<span class="k">True</span>, temperature=0.1,
+        messages=[{<span class="s">"role"</span>: <span class="s">"system"</span>, <span class="s">"content"</span>: SYSTEM},
+                  {<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: prompt}])
+    <span class="k">for</span> event <span class="k">in</span> stream:
+        <span class="k">if</span> event.choices <span class="k">and</span> event.choices[0].delta.content:
+            <span class="k">yield</span> event.choices[0].delta.content</pre></div>
+  <div><div class="lab">Gemini streaming</div><pre><span class="k">def</span> stream_gemini(prompt, model, key):
+    client = genai.Client(api_key=key)
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM, temperature=0.1,
+        thinking_config=types.ThinkingConfig(
+            thinking_budget=0))
+    <span class="k">for</span> chunk <span class="k">in</span> client.models.generate_content_stream(
+            model=model, contents=prompt, config=config):
+        <span class="k">if</span> chunk.text:
+            <span class="k">yield</span> chunk.text</pre></div>
+ </div>
+ <h3>Run it and deploy it</h3>
+ <ol>
+  <li><strong>Locally:</strong> <code>pip install -r apps/support_bot_streamlit/requirements.txt</code>, copy <code>.streamlit/secrets.toml.example</code> to <code>secrets.toml</code> in the same folder and add your key, then <code>streamlit run app.py</code>. A browser tab opens at <code>localhost:8501</code>.</li>
+  <li><strong>Check that secrets are ignored:</strong> <code>git status</code> must not list <code>secrets.toml</code>. The repository's <code>.gitignore</code> already excludes it.</li>
+  <li><strong>Deploy:</strong> push your fork to GitHub, sign in at <code>share.streamlit.io</code>, create an app from the repository with main file <code>apps/support_bot_streamlit/app.py</code>, paste your secrets into Advanced settings, and deploy. You get a public URL in a minute or two.</li>
+  <li><strong>Protect it:</strong> a public app with your key can be used by anyone, at your expense. Set a spending limit on your provider account, and for real users add a login, per-user rate limits and the guardrails from Chapter 31.</li>
+ </ol>
+
+ <h2>34.4 Local models with Ollama</h2>
+ <p>Ollama (first released in 2023) downloads open-weight models in a compressed format and serves them on your computer through a simple API. Installing takes a few minutes from <code>ollama.com</code>; then, in a terminal:</p>
+<pre>ollama pull llama3.2          <span class="c"># Meta Llama 3.2, 3 billion parameters, about 2 GB download</span>
+ollama run llama3.2 <span class="s">"Explain EMI in one line"</span>
+ollama list                   <span class="c"># models on this machine</span></pre>
+ <p>Ollama also serves an <strong>OpenAI-compatible API</strong> at <code>http://localhost:11434/v1</code>. So the OpenAI SDK code you already know works with a local model by changing two arguments; this is how the app's third option works:</p>
+<pre>local = OpenAI(base_url=<span class="s">"http://localhost:11434/v1"</span>, api_key=<span class="s">"ollama"</span>)   <span class="c"># key is required but ignored</span>
+r = local.chat.completions.create(model=<span class="s">"llama3.2"</span>,
+        messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">"Summarise our return policy in 2 lines: ..."</span>}])
+print(r.choices[0].message.content)</pre>
+ <div class="box tech"><b>Under the hood: quantisation, and what fits on your laptop</b><p>A model's size in memory is roughly its number of parameters times the bytes stored per parameter. Full-precision weights use 2 bytes each, so an 8-billion-parameter model needs about 16 GB. Ollama's default downloads are <strong>quantised</strong> to about 4 bits (half a byte) per weight, so the same model needs roughly 5 GB, with a small loss of quality. As a rule of thumb: 3 to 4 billion parameters runs on a laptop with 8 GB of RAM; 7 to 8 billion needs 16 GB; OpenAI's open-weight gpt-oss-20b (released August 2025) needs about 16 GB of GPU or unified memory; 70 billion and larger need a serious GPU server.</p></div>
+ <table>
+  <tr><th></th><th>Cloud API (OpenAI, Gemini)</th><th>Local model (Ollama, vLLM)</th></tr>
+  <tr><td>Quality</td><td>Highest available</td><td>Good for focused tasks; behind the best cloud models on hard reasoning</td></tr>
+  <tr><td>Data</td><td>Leaves your network (check terms and region)</td><td>Stays on your machine or servers</td></tr>
+  <tr><td>Cost</td><td>Per token; nothing up front</td><td>Hardware and electricity; no per-token cost</td></tr>
+  <tr><td>Speed</td><td>Fast, but depends on network and provider load</td><td>Depends on your hardware; slow on CPU-only laptops</td></tr>
+  <tr><td>Operations</td><td>Provider handles scaling and updates</td><td>You handle updates, scaling and monitoring (vLLM is the usual choice for serving many users)</td></tr>
+  <tr><td>Good fits</td><td>Customer-facing assistants, complex reasoning, multimodal tasks</td><td>Sensitive documents (legal, health, defence), offline sites (plants, ships), high-volume simple tasks, experiments</td></tr>
+ </table>
+ <div class="box fact"><b>Fact file: open-weight models in 2025</b><p>Open-weight models closed much of the gap with closed models during 2024 and 2025: Meta's Llama 3 family, Google's Gemma 3 (March 2025), Alibaba's Qwen 2.5 and Qwen 3, DeepSeek-R1 (January 2025, a reasoning model with openly published weights), Mistral's models, and OpenAI's first open-weight models since GPT-2, gpt-oss-120b and gpt-oss-20b (August 2025, Apache 2.0 licence). In India, companies such as Sarvam AI released open models tuned for Indian languages, and the IndiaAI Mission is funding several Indian foundation models.</p></div>
+
+ <h2>34.5 The production checklist</h2>
+ <table>
+  <tr><th>Area</th><th>Before launch, can you say yes?</th><th>Chapter</th></tr>
+  <tr><td>Evaluation</td><td>Golden set of at least 50 real questions, including unanswerable and adversarial ones; scores recorded for the release version</td><td>20, 30</td></tr>
+  <tr><td>Observability</td><td>Every request traced with prompt, context, tool calls, tokens, latency; dashboards and alerts</td><td>30</td></tr>
+  <tr><td>Guardrails</td><td>Moderation, PII redaction, injection screening, output validation; tested on an attack set</td><td>31</td></tr>
+  <tr><td>Permissions</td><td>Tools check the user's identity; risky actions need human approval; actions are idempotent</td><td>23, 31, 33</td></tr>
+  <tr><td>Fairness and privacy</td><td>Bias audit where people are scored or ranked; DPDP notice, consent, retention and deletion in place</td><td>32</td></tr>
+  <tr><td>Cost and reliability</td><td>Monthly cost estimate signed off; spending limits set; retries, timeouts and a fallback provider</td><td>33</td></tr>
+  <tr><td>User experience</td><td>Streaming; clear "this is an AI" notice; easy hand-over to a human; feedback buttons</td><td>34</td></tr>
+  <tr><td>Ownership</td><td>A named owner, an incident process, and a plan to review traces and update the golden set every week</td><td>30</td></tr>
+ </table>
+ <div class="box try"><b>Try it</b><p>Notebook 20 tests the app's retrieval on the golden set without any key, compares cost for your own traffic numbers, demonstrates retries with fallback, and calls a local Ollama model if one is running on your machine. Then run the app itself with <code>streamlit run</code>, ask five questions, switch providers, and compare the answers.</p></div>
+ <div class="box discuss"><b>Discuss</b><ul><li>A hospital wants an assistant that summarises discharge notes. Cloud API or local model? List the deciding factors.</li><li>Which item on the production checklist do teams most often skip, and what usually goes wrong as a result?</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Streamlit: the script reruns; keep state in <code>session_state</code>; cache heavy resources; read keys from <code>st.secrets</code>.</li><li><code>st.write_stream</code> plus a generator gives streamed answers for any provider.</li><li>Ollama runs quantised open models locally and speaks the OpenAI API.</li><li>Launch only when evaluation, tracing, guardrails, permissions, fairness, cost and ownership are all in place.</li></ul></div>
+</section>

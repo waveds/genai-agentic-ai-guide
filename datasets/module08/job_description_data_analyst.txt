@@ -1,0 +1,15 @@
+Fictional job description written for teaching. Nexa Analytics is not a real company.
+
+Role: Data Analyst (2 to 4 years of experience), Nexa Analytics, Bengaluru (hybrid)
+
+Must have:
+- SQL (joins, window functions) and Python with pandas
+- Dashboarding in Power BI or Tableau
+- Experience explaining analysis to business stakeholders
+
+Good to have:
+- Basic statistics (A/B tests, confidence intervals)
+- Exposure to retail or e-commerce data
+- Any cloud data warehouse (BigQuery, Snowflake or Redshift)
+
+We do not consider age, gender, religion, caste, marital status, place of origin or the name of a college when shortlisting.

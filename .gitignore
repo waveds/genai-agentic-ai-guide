@@ -20,3 +20,5 @@ earnings_call_brief.csv
 Thumbs.db
 .vscode/
 .idea/
+apps/**/.streamlit/secrets.toml
+.streamlit/secrets.toml

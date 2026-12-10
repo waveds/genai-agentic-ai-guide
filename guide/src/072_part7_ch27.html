@@ -1,0 +1,161 @@
+<!-- ===================== CHAPTER 27 ===================== -->
+<section class="chapter" id="ch27">
+ <div class="ch-no">Chapter 27</div>
+ <h1>Project: the autonomous retail data analyst</h1>
+ <p class="lead">Every Monday, analysts in retail, FMCG and e-commerce companies answer the same kind of questions: "Which region grew fastest?", "Why did electronics margin drop in August?", "Which store needs attention?". In this project you build a LangGraph agent that answers such questions from six months of sales data, by choosing analysis tools, checking its own numbers and writing a short business summary. It is the first version of Capstone 3 in Part 10.</p>
+ <div class="goals"><b>After this chapter you can</b><ul>
+  <li>Design safe analysis tools over a pandas DataFrame instead of letting a model run arbitrary code.</li>
+  <li>Build a plan, act, report and verify graph in LangGraph, with a revision loop.</li>
+  <li>Measure the agent's accuracy on a question set with known answers, for both providers.</li></ul></div>
+
+ <h2>27.1 The business problem and the data</h2>
+ <p>UrbanBasket is a fictional retail chain with 12 stores in four regions, selling groceries, personal care, home goods, electronics and apparel in stores and online. The file <code>datasets/module08/retail_sales.csv</code> holds 6,841 orders from April to September 2026 (the first half of financial year 2026-27).</p>
+ <table>
+  <tr><th>Column</th><th>Example</th><th>Column</th><th>Example</th></tr>
+  <tr><td>order_id</td><td>UB100001</td><td>category</td><td>Electronics</td></tr>
+  <tr><td>order_date</td><td>2026-08-12</td><td>product</td><td>Bluetooth Earbuds</td></tr>
+  <tr><td>store_id, city, region</td><td>ST07, Bengaluru, South</td><td>units, unit_price, discount_pct</td><td>3, 1999, 25</td></tr>
+  <tr><td>channel</td><td>Store or Online</td><td>revenue, cost, profit</td><td>4497.75, 4677.66, -179.91</td></tr>
+ </table>
+ <p>The data hides four stories that a good analyst should find: South region keeps growing every month; the Pune store (ST06) falls sharply from July; an Independence Day electronics sale in mid-August lifts sales but crushes margin; and the online share of sales rises month by month.</p>
+ <figure>
+  <div class="bars">
+   <span>South</span><div class="bar"><i style="width:100%"></i></div><span class="v">Rs 67.3 lakh</span>
+   <span>North</span><div class="bar"><i style="width:66%"></i></div><span class="v">Rs 44.5 lakh</span>
+   <span>West</span><div class="bar"><i style="width:61%"></i></div><span class="v">Rs 41.1 lakh</span>
+   <span>East</span><div class="bar"><i style="width:44%"></i></div><span class="v">Rs 29.9 lakh</span>
+  </div>
+  <figcaption><b>Figure 27.1</b> Revenue by region, April to September 2026 (synthetic data). Total revenue is about Rs 1.83 crore. South revenue rose about 30% from April to September; store ST06 in Pune fell about 47% from June to September.</figcaption>
+ </figure>
+
+ <h2>27.2 Design decision: tools, not free code</h2>
+ <p>There are two ways to let a model analyse a table. It can <strong>write and run pandas code</strong> (as ChatGPT's data analysis feature and libraries such as PandasAI do), or it can <strong>call a small set of analysis tools</strong> that you wrote and tested.</p>
+ <table>
+  <tr><th></th><th>Model writes code</th><th>Model calls your tools</th></tr>
+  <tr><td>Flexibility</td><td>Very high: any analysis</td><td>Limited to what the tools allow</td></tr>
+  <tr><td>Safety</td><td>Generated code can delete files, leak data or loop forever unless sandboxed</td><td>Only your tested functions run</td></tr>
+  <tr><td>Correctness</td><td>Subtle bugs (wrong filter, double counting) are common</td><td>Calculations are correct by construction</td></tr>
+  <tr><td>Auditability</td><td>Must read the generated code</td><td>Every call is a clear, logged request</td></tr>
+  <tr><td>Best for</td><td>Exploratory work by an analyst who checks the code</td><td>Business users and repeatable reporting</td></tr>
+ </table>
+ <div class="box warn"><b>Watch out: never exec() model output on a live system</b><p>Running model-written code with Python's <code>exec()</code> on your own machine or server gives the model, and anyone who can inject text into its prompt, the power to run anything. If you need code execution, use an isolated sandbox: a container with no network and no secrets, OpenAI's code interpreter tool, or Gemini's code execution tool, which run code on the provider's side.</p></div>
+ <p>We give the agent four tools. Each accepts only allowed column names, so the model cannot ask for something that does not exist:</p>
+<pre>METRICS = [<span class="s">"revenue"</span>, <span class="s">"profit"</span>, <span class="s">"units"</span>, <span class="s">"discount_pct"</span>]
+DIMENSIONS = [<span class="s">"region"</span>, <span class="s">"store_id"</span>, <span class="s">"city"</span>, <span class="s">"category"</span>, <span class="s">"product"</span>, <span class="s">"channel"</span>, <span class="s">"month"</span>]
+
+<span class="k">@tool</span>
+<span class="k">def</span> describe_data() -&gt; dict:
+    <span class="s">"""Describe the sales table: months covered, metrics, dimensions, and the allowed
+    values of region, category, channel and store_id. Call this first if unsure."""</span>
+
+<span class="k">@tool</span>
+<span class="k">def</span> aggregate(metric: str, group_by: str, how: str = <span class="s">"sum"</span>, region: Optional[str] = <span class="k">None</span>,
+              store_id: Optional[str] = <span class="k">None</span>, category: Optional[str] = <span class="k">None</span>,
+              channel: Optional[str] = <span class="k">None</span>, month: Optional[str] = <span class="k">None</span>) -&gt; dict:
+    <span class="s">"""Total (how='sum') or average (how='mean') of a metric grouped by one dimension,
+    sorted high to low. metric: revenue, profit, units or discount_pct. group_by: region,
+    store_id, city, category, product, channel or month. Optional exact-match filters.
+    Returns values, the overall total or average, and share_pct of the total for sums."""</span>
+
+<span class="k">@tool</span>
+<span class="k">def</span> margin_by(group_by: str, region=<span class="k">None</span>, store_id=<span class="k">None</span>, category=<span class="k">None</span>, ...) -&gt; dict:
+    <span class="s">"""Profit margin in percent (profit / revenue x 100) for each value of group_by."""</span>
+
+<span class="k">@tool</span>
+<span class="k">def</span> percent_change(metric: str, period_from: str, period_to: str, region=<span class="k">None</span>, ...) -&gt; dict:
+    <span class="s">"""Percent change of a metric between two months written as YYYY-MM, with optional filters."""</span></pre>
+ <div class="box tech"><b>Under the hood: why explicit filter arguments?</b><p>A single <code>filters: dict</code> argument looks neater, but an open-ended dictionary has no fixed fields in its JSON Schema, and providers handle such schemas differently (Gemini's function declarations, for example, expect object parameters to list their properties). Named optional arguments such as <code>region</code> and <code>month</code> work reliably with both providers, and their names tell the model exactly what it may filter on. Returning <code>share_pct</code> and <code>overall</code> from the tool also matters: the model never has to do arithmetic itself.</p></div>
+ <p>Inside, each tool is ten lines of ordinary pandas: check the names against the allowed lists, apply filters with boolean masks, <code>groupby</code>, round, and return a small dictionary. If something is wrong, it returns <code>{"error": "..."}</code> with a message that tells the model how to fix its request (for example, the list of valid metrics). Notebook 16 contains the full code and a test for every tool.</p>
+
+ <h2>27.3 The graph: plan, investigate, report, verify</h2>
+ <figure>
+  <div class="flow">
+   <div class="n b"><b>plan</b>Model writes 2 to 4 numbered analysis steps for the question</div><span class="ar">→</span>
+   <div class="n t"><b>investigate ⟲ tools</b>ReAct loop: calls describe_data, aggregate, margin_by, percent_change</div><span class="ar">→</span>
+   <div class="n a"><b>report</b>Writes a 5-line summary: answer first, then evidence and one recommendation</div><span class="ar">→</span>
+   <div class="n"><b>verify</b>Plain Python: every number in the report must appear in a tool result. If not, back to report with feedback (at most one retry).</div>
+  </div>
+  <figcaption><b>Figure 27.2</b> The analyst graph. "investigate" loops with the tool node until the model stops calling tools. "verify" is the evaluator-optimiser pattern from Chapter 25, implemented without any model call.</figcaption>
+ </figure>
+<pre><span class="k">class</span> AnalystState(MessagesState):        <span class="c"># messages list + our own fields</span>
+    question: str
+    plan: str
+    report: str
+    evidence: str
+    unsupported: list
+    revisions: int
+
+<span class="k">def</span> plan(state):
+    r = chat_model.invoke(PLAN_PROMPT.format(question=state[<span class="s">"question"</span>]))
+    <span class="k">return</span> {<span class="s">"plan"</span>: r.content, <span class="s">"revisions"</span>: 0,
+            <span class="s">"messages"</span>: [(<span class="s">"system"</span>, ANALYST_RULES),
+                         (<span class="s">"user"</span>, f<span class="s">"Question: {state['question']}\nPlan:\n{r.content}"</span>)]}
+
+<span class="k">def</span> investigate(state):
+    <span class="k">return</span> {<span class="s">"messages"</span>: [model_with_tools.invoke(state[<span class="s">"messages"</span>])]}
+</pre>
+ <p>The report and verify nodes, and the wiring:</p>
+<pre><span class="k">def</span> report(state):
+    evidence = <span class="s">"\n"</span>.join(m.content <span class="k">for</span> m <span class="k">in</span> state[<span class="s">"messages"</span>] <span class="k">if</span> m.type == <span class="s">"tool"</span>)
+    feedback = <span class="s">""</span>
+    <span class="k">if</span> state.get(<span class="s">"unsupported"</span>):
+        feedback = f<span class="s">"Your previous draft used numbers NOT in the evidence: {state['unsupported']}."</span>
+    r = chat_model.invoke(REPORT_PROMPT.format(question=state[<span class="s">"question"</span>],
+                                               evidence=evidence, feedback=feedback))
+    <span class="k">return</span> {<span class="s">"report"</span>: r.content, <span class="s">"evidence"</span>: evidence, <span class="s">"revisions"</span>: state[<span class="s">"revisions"</span>] + 1}
+
+<span class="k">def</span> verify(state):                         <span class="c"># plain Python, no model call</span>
+    tool_numbers = numbers_in(state[<span class="s">"evidence"</span>], keep_small=<span class="k">True</span>)
+    bad = [n <span class="k">for</span> n <span class="k">in</span> numbers_in(state[<span class="s">"report"</span>]) <span class="k">if not</span> close_to_any(n, tool_numbers)]
+    <span class="k">return</span> {<span class="s">"unsupported"</span>: bad}
+
+<span class="k">def</span> after_verify(state):
+    <span class="k">return</span> <span class="s">"report"</span> <span class="k">if</span> state[<span class="s">"unsupported"</span>] <span class="k">and</span> state[<span class="s">"revisions"</span>] &lt; 2 <span class="k">else</span> END
+
+g = StateGraph(AnalystState)
+g.add_node(<span class="s">"plan"</span>, plan); g.add_node(<span class="s">"investigate"</span>, investigate)
+g.add_node(<span class="s">"tools"</span>, ToolNode(TOOLS)); g.add_node(<span class="s">"report"</span>, report); g.add_node(<span class="s">"verify"</span>, verify)
+g.add_edge(START, <span class="s">"plan"</span>); g.add_edge(<span class="s">"plan"</span>, <span class="s">"investigate"</span>)
+g.add_conditional_edges(<span class="s">"investigate"</span>, tools_condition, {<span class="s">"tools"</span>: <span class="s">"tools"</span>, END: <span class="s">"report"</span>})
+g.add_edge(<span class="s">"tools"</span>, <span class="s">"investigate"</span>)
+g.add_edge(<span class="s">"report"</span>, <span class="s">"verify"</span>)
+g.add_conditional_edges(<span class="s">"verify"</span>, after_verify, [<span class="s">"report"</span>, END])
+analyst = g.compile()</pre>
+ <p>A conditional-edge function can only choose the next node; it cannot write to the state. That is why checking is a node of its own (<code>verify</code> stores the list of unsupported numbers) and the routing function only reads it. When the report goes back for revision, the feedback tells the model exactly which numbers were not allowed.</p>
+ <div class="box tech"><b>Under the hood: why verify with code, not with another model?</b><p>The commonest failure of data agents is a confident sentence with a made-up or mis-copied number. <code>numbers_in</code> uses a regular expression to pull every number out of the text; <code>close_to_any</code> accepts it if it is within rounding distance of a number a tool actually returned (dates, months and small counts such as "3 stores" are ignored). This check costs nothing, never hallucinates itself, and catches most invented figures. Use a model as a judge only for things code cannot check, such as whether the recommendation makes business sense.</p></div>
+ <div class="box simple"><b>In simple words</b><p>A junior analyst may write anything in the first draft. The manager's rule is simple: "Every number in your email must come from the spreadsheet. Show me where." The verify step is that manager.</p></div>
+
+ <h2>27.4 Prompts that make a good analyst</h2>
+<pre>ANALYST_RULES = <span class="s">"""You are a retail data analyst for UrbanBasket.
+- Use the tools for every number. Never estimate or invent figures.
+- Months are written YYYY-MM. The data covers 2026-04 to 2026-09.
+- If the question cannot be answered from the data (for example, competitor
+  prices or customer age), say so clearly instead of guessing.
+- Stop calling tools when you have enough evidence; at most 6 tool calls."""</span>
+
+REPORT_PROMPT = <span class="s">"""Question: {question}
+Evidence from tools (the ONLY numbers you may use):
+{evidence}
+Write at most 5 lines for a regional sales manager:
+1. The direct answer, with the key number.
+2-3. Supporting evidence.
+4. One likely business reason, starting with 'Possible reason:'.
+5. One recommended action.
+Do not introduce any number that is not in the evidence."""</span></pre>
+ <p>The words "Possible reason" are deliberate. The data shows <em>what</em> happened; reasons ("the Pune store lost staff", "a competitor opened nearby") are guesses the manager must confirm. Labelling them keeps the agent honest.</p>
+
+ <h2>27.5 Measuring the agent</h2>
+ <p><code>analyst_questions.csv</code> holds 12 questions whose correct answers were computed directly with pandas, from "Which region had the highest revenue?" to "By what percentage did store ST06 revenue change from June to September 2026?". The notebook runs the agent on each one, extracts the answer, and scores it: text answers must match, and numbers must be within 0.5 percentage points (or 1% for rupee totals). It also records tool calls, tokens and seconds per question.</p>
+ <table>
+  <tr><th>What to measure</th><th>Why</th><th>A good first target</th></tr>
+  <tr><td>Answer accuracy</td><td>Is it right?</td><td>11 of 12 or better</td></tr>
+  <tr><td>Unsupported numbers in reports</td><td>Hallucination rate</td><td>Zero after the verify step</td></tr>
+  <tr><td>Tool calls per question</td><td>Efficiency; loops show up here</td><td>2 to 4</td></tr>
+  <tr><td>Cost and time per question</td><td>Can the business afford to run it daily?</td><td>Under Rs 1 and 20 seconds</td></tr>
+  <tr><td>Refusals on out-of-scope questions</td><td>Honesty</td><td>"What is our competitor's price?" must be declined</td></tr>
+ </table>
+ <div class="box try"><b>Try it</b><p>Ask the agent "Why did UrbanBasket's electronics margin fall in August, and what should we do before the Diwali sale?" Watch the plan, the tool calls (margin by month, discount by month for electronics) and the report. Then remove the line "Use the tools for every number" from the rules and see whether the verify step starts sending reports back.</p></div>
+ <div class="box fact"><b>Fact file: data agents in industry</b><p>Data analysis is one of the most common uses of agents in business. Snowflake (Cortex Analyst), Databricks (AI/BI Genie), Google (BigQuery data agents), Microsoft (Copilot in Power BI) and Amazon (Q in QuickSight) all launched natural-language analytics features in 2024 and 2025. Most of them follow the same design as this chapter: a curated semantic layer of approved metrics and dimensions, generated queries that are shown to the user, and a strong preference for answers that can be traced back to a query.</p></div>
+ <div class="box discuss"><b>Discuss</b><ul><li>A store manager asks the agent "Who is my worst-performing employee?". The data has no employee column. What should the agent say, and how would you make sure it does?</li><li>Which of the five tools would you add next for an FMCG distributor: stock cover, forecast, or scheme effectiveness? Write its docstring.</li></ul></div>
+ <div class="recap"><b>Recap</b><ul><li>Give data agents tested, narrow tools; sandbox any generated code.</li><li>Plan, investigate with tools, report, verify numbers in code.</li><li>Label reasons as possible; recommend one action.</li><li>Evaluate on questions with known answers: accuracy, unsupported numbers, calls, cost.</li></ul></div>
+</section>
